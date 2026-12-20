@@ -5,7 +5,7 @@ interface WeeklyActivityChartProps {
   dailyGoal?: number;
 }
 
-export function WeeklyActivityChart({ data, dailyGoal = 100 }: WeeklyActivityChartProps) {
+export function WeeklyActivityChart({ data, dailyGoal = 1 }: WeeklyActivityChartProps) {
   const maxReps = Math.max(dailyGoal, ...data.map((d) => d.reps), 1);
 
   return (
@@ -36,7 +36,7 @@ export function WeeklyActivityChart({ data, dailyGoal = 100 }: WeeklyActivityCha
                       ? 'bg-line'
                       : isToday
                         ? 'bg-lime shadow-[0_0_16px_-4px_rgba(200,255,0,0.65)]'
-                        : 'bg-ink/80 hover:bg-lime/80',
+                        : 'bg-lime/60 hover:bg-lime/80',
                   ].join(' ')}
                   style={{ height: `${heightPct}%` }}
                   role="img"

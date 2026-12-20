@@ -18,8 +18,8 @@ export function SessionRow({ session, onDelete }: SessionRowProps) {
   const { label, tone, Icon } = syncMeta[session.syncStatus];
 
   return (
-    <div className="flex items-center justify-between gap-3 py-3.5 px-4 sm:px-5 hover:bg-surface-raised/60 transition-colors">
-      <div className="flex items-center gap-3.5 min-w-0">
+    <div className="flex items-center justify-between gap-1 py-3.5 px-2 sm:px-5 hover:bg-surface-raised/60 transition-colors">
+      <div className="flex items-center gap-2 min-w-0">
         <div className="flex h-11 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-surface-raised border border-line">
           <span className="font-display text-2xl font-bold leading-none text-lime tabular-nums">
             {session.reps}
@@ -28,10 +28,8 @@ export function SessionRow({ session, onDelete }: SessionRowProps) {
         </div>
 
         <div className="min-w-0">
-          <p className="text-sm font-medium text-ink truncate">
-            {formatSessionDate(session.completedAt)}
-          </p>
-          <div className="mt-0.5 flex items-center gap-3 text-xs text-ink-muted tabular-nums">
+          <p className="text-sm font-medium text-ink">{formatSessionDate(session.completedAt)}</p>
+          <div className="mt-0.5 flex items-center gap-2 flex-wrap text-xs text-ink-muted tabular-nums">
             <span className="inline-flex items-center gap-1">
               <Timer className="h-3.5 w-3.5" />
               {formatDuration(session.duration)}
@@ -44,14 +42,14 @@ export function SessionRow({ session, onDelete }: SessionRowProps) {
       <div className="flex items-center gap-2 shrink-0">
         <Badge tone={tone}>
           <Icon className="h-3 w-3" />
-          <span className="hidden sm:inline">{label}</span>
+          <span className="sr-only sm:not-sr-only">{label}</span>
         </Badge>
         {onDelete ? (
           <button
             type="button"
             onClick={() => onDelete(session)}
             aria-label="Delete workout session"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:text-status-danger hover:bg-status-danger/10 transition-colors cursor-pointer"
+            className="flex size-11 items-center justify-center rounded-lg text-ink-muted hover:text-status-danger hover:bg-status-danger/10 transition-colors cursor-pointer"
           >
             <Trash2 className="h-4 w-4" />
           </button>

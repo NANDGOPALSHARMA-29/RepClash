@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -17,9 +17,9 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { StatTile } from '../components/ui/StatTile';
 import { useAuth } from '../context/AuthContext';
-import { markWorkoutSynced, saveLocalWorkout } from '../db/indexedDB';
+import { markWorkoutSynced, saveLocalWorkout, listLocalWorkouts } from '../db/indexedDB';
 import { api, getApiErrorMessage } from '../lib/api';
-import { formatDuration, formatRpm, formatSessionDate } from '../lib/format';
+import { formatDuration, formatRpm } from '../lib/format';
 import type { WorkoutSession } from '../types/workout';
 
 interface DraftSession {
@@ -41,6 +41,22 @@ export function WorkoutSummaryPage() {
   const [saveState, setSaveState] = useState<SaveState>('unsaved');
   const [feedback, setFeedback] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!draft || !user || saveState !== 'pending') return;
+    const check = async () => {
+      const records = await listLocalWorkouts(user.id).catch(() => []);
+      if (
+        records.some(
+          (r) => r.clientSessionId === draft.clientSessionId && r.syncStatus === 'synced',
+        )
+      ) {
+        setSaveState('synced');
+        setFeedback('Workout synced.');
+      }
+    };
+    window.addEventListener('workouts-synced', check);
+    return () => window.removeEventListener('workouts-synced', check);
+  }, [draft, user, saveState]);
   if (!draft) {
     return (
       <div className="max-w-md mx-auto py-12 text-center space-y-5">
@@ -51,10 +67,10 @@ export function WorkoutSummaryPage() {
           No Session Yet
         </h1>
         <p className="text-sm text-ink-secondary">
-          Complete a workout to view your summary and save it to MongoDB.
+          Complete a workout to view your summary and add it to your history.
         </p>
-        <Link to="/workout" className="inline-block">
-          <Button size="lg">Start Workout</Button>
+        <Link className="action" to="/workout">
+          Start Workout
         </Link>
       </div>
     );
@@ -77,9 +93,11 @@ export function WorkoutSummaryPage() {
       syncStatus: 'pending',
     };
 
+    let stored = false;
     try {
       // Save immediately to IndexedDB for offline safety.
       await saveLocalWorkout(localRecord);
+      stored = true;
     } catch {
       // Continue trying MongoDB even if IndexedDB is blocked in private mode.
     }
@@ -94,15 +112,30 @@ export function WorkoutSummaryPage() {
       });
       await markWorkoutSynced(draft.clientSessionId, data.workout.id).catch(() => {});
       setSaveState('synced');
-      setFeedback('Saved to MongoDB.');
+      setFeedback('Workout synced.');
     } catch (err) {
-      setSaveState('pending');
-      setFeedback(`Saved locally — cloud sync pending (${getApiErrorMessage(err)}).`);
+      if (stored) {
+        setSaveState('pending');
+        setFeedback(
+          navigator.onLine
+            ? 'Saved on this device. Sync failed. Retry when connected.'
+            : 'Saved on this device. Your workout will sync when you reconnect.',
+        );
+      } else {
+        setSaveState('unsaved');
+        setFeedback(
+          'Workout not saved. Allow device storage or reconnect and retry. ' +
+            getApiErrorMessage(err),
+        );
+      }
+    } finally {
+      window.dispatchEvent(new Event('workout-saved'));
     }
   }
 
-  const completedLabel = formatSessionDate(draft.completedAt);
-  const [datePart, timePart] = completedLabel.split(',');
+  const completed = new Date(draft.completedAt);
+  const datePart = completed.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const timePart = completed.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 
   return (
     <div className="max-w-2xl mx-auto space-y-5">
@@ -140,27 +173,25 @@ export function WorkoutSummaryPage() {
         <div className="mt-5 font-display text-8xl font-extrabold leading-none text-lime tabular-nums">
           {draft.reps}
         </div>
-        <p className="mt-1 text-xs uppercase tracking-widest text-ink-secondary">Total Push-Ups</p>
+        <p className="mt-1 text-xs uppercase tracking-widest text-ink-secondary">
+          Push-ups · +{draft.reps} reps toward your volume
+        </p>
       </Card>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <StatTile label="Duration" value={formatDuration(draft.duration)} icon={Timer} />
         <StatTile
           label="Avg Pace"
-          value={formatRpm(draft.reps, draft.duration)}
+          value={draft.duration ? formatRpm(draft.reps, draft.duration) : '—'}
           sublabel="Reps per minute"
           icon={Gauge}
         />
-        <StatTile
-          label="Completed"
-          value={datePart ?? 'Today'}
-          sublabel={timePart?.trim()}
-          icon={Calendar}
-        />
+        <StatTile label="Completed" value={datePart} sublabel={timePart} icon={Calendar} />
       </div>
 
       {feedback ? (
         <div
+          role="status"
           className={[
             'rounded-xl border px-4 py-2.5 text-sm text-center',
             saveState === 'synced'
@@ -172,7 +203,7 @@ export function WorkoutSummaryPage() {
         </div>
       ) : null}
 
-      <div className="flex flex-col sm:flex-row gap-3">
+      <div className="grid sm:grid-cols-2 gap-3">
         {saveState === 'synced' ? (
           <Button size="lg" fullWidth onClick={() => navigate('/dashboard')}>
             <CheckCircle2 className="h-4.5 w-4.5" />
@@ -198,11 +229,15 @@ export function WorkoutSummaryPage() {
             )}
           </Button>
         )}
-        <Link to="/workout" className="flex-1">
-          <Button variant="secondary" size="lg" fullWidth>
-            <RotateCcw className="h-4.5 w-4.5" />
-            New Workout
-          </Button>
+        <Link to="/history" className="action secondary">
+          View Workout History
+        </Link>
+        <Link
+          className="inline-flex items-center justify-center gap-2 text-lime py-3 sm:col-span-2"
+          to="/workout"
+        >
+          <RotateCcw size={16} />
+          New Workout
         </Link>
       </div>
     </div>

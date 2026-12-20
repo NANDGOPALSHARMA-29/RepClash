@@ -1,3 +1,4 @@
+import { PasswordField } from '../components/auth/PasswordField';
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
@@ -35,7 +36,7 @@ export function LoginPage() {
     <Card padding="lg" className="space-y-6">
       <div className="space-y-2">
         <h1 className="font-display text-4xl font-extrabold uppercase tracking-tight text-ink">
-          Log In
+          Welcome back
         </h1>
         <p className="text-sm text-ink-secondary">
           Sign in to sync your push-up history and streaks.
@@ -71,25 +72,7 @@ export function LoginPage() {
           />
         </div>
 
-        <div className="space-y-1.5">
-          <label
-            htmlFor="login-password"
-            className="block text-xs font-medium uppercase tracking-wider text-ink-secondary"
-          >
-            Password
-          </label>
-          <input
-            id="login-password"
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-            className="w-full h-11 rounded-xl bg-surface-raised border border-line px-3.5 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-lime"
-          />
-        </div>
-
+        <PasswordField id="login-password" value={password} onChange={setPassword} />
         <Button type="submit" size="lg" fullWidth disabled={submitting}>
           {submitting ? (
             <>

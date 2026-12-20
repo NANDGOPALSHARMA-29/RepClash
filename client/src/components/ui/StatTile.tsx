@@ -11,14 +11,14 @@ interface StatTileProps {
 
 export function StatTile({ label, value, sublabel, icon: Icon, accent = false }: StatTileProps) {
   return (
-    <Card highlight={accent} padding="md" className="flex flex-col justify-between gap-3">
+    <Card highlight={accent} padding="sm" className="min-w-0 flex flex-col justify-between gap-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium uppercase tracking-wider text-ink-secondary">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-ink-secondary">
           {label}
         </span>
         <span
           className={[
-            'flex h-8 w-8 items-center justify-center rounded-lg border',
+            'flex size-7 shrink-0 items-center justify-center rounded-lg border',
             accent
               ? 'bg-lime-dim border-lime-border text-lime'
               : 'bg-surface-raised border-line text-ink-secondary',
@@ -31,15 +31,15 @@ export function StatTile({ label, value, sublabel, icon: Icon, accent = false }:
       <div>
         <div
           className={[
-            'font-display text-4xl sm:text-5xl font-bold leading-none tracking-tight tabular-nums',
+            'metric break-all font-display text-4xl xl:text-5xl font-bold leading-none tracking-tight tabular-nums',
             accent ? 'text-lime' : 'text-ink',
           ].join(' ')}
         >
-          {value}
+          <span key={value} className="metric inline-block max-w-full">
+            {value}
+          </span>
         </div>
-        {sublabel ? (
-          <p className="mt-1.5 text-xs text-ink-muted">{sublabel}</p>
-        ) : null}
+        {sublabel ? <p className="mt-1.5 text-xs text-ink-muted">{sublabel}</p> : null}
       </div>
     </Card>
   );

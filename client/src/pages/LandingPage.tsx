@@ -1,110 +1,268 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Camera, ShieldCheck, Trophy, WifiOff } from 'lucide-react';
+import {
+  ArrowRight,
+  Camera,
+  ChartNoAxesCombined,
+  Flame,
+  CloudCheck,
+  Cpu,
+  LockKeyhole,
+  ScanLine,
+  ShieldCheck,
+  WifiOff,
+  Activity,
+  PersonStanding,
+} from 'lucide-react';
+import './landing.css';
+import { LandingHeader, LandingLinks } from '../components/layout/LandingHeader';
+import { DashboardPreview } from '../components/workout/DashboardPreview';
 import { BrandMark } from '../components/ui/BrandMark';
-import { Button } from '../components/ui/Button';
-import { Card } from '../components/ui/Card';
+import heroPhoto from '../assets/hero-pushup.webp';
+import { useAuth } from '../context/AuthContext';
 
-const FEATURES = [
-  {
-    icon: Camera,
-    title: 'On-Device Pose AI',
-    description:
-      'Real-time push-up counting via MediaPipe Pose Landmarker. Camera frames never leave your device.',
-  },
-  {
-    icon: WifiOff,
-    title: 'Offline-First Tracking',
-    description:
-      'Record sets anywhere with local storage and automatic cloud sync once connectivity returns.',
-  },
-  {
-    icon: Trophy,
-    title: 'Built to Compete',
-    description:
-      'Track daily volume, streaks, and pace on a foundation ready for battles and leaderboards.',
-  },
-];
+const features = [
+  [
+    ScanLine,
+    'Smart Rep Counting',
+    'Your camera counts each full push-up, so you can focus on the next one.',
+  ],
+  [Activity, 'Form Awareness', 'Get live cues on body alignment, depth and arm extension.'],
+  [Flame, 'Daily Streaks', 'See how many days in a row you’ve put in the work.'],
+  [
+    ChartNoAxesCombined,
+    'Performance Analytics',
+    'Compare your pace and daily volume across sessions.',
+  ],
+  [
+    WifiOff,
+    'Offline First',
+    'After setup, keep training offline and sync saved sets when you reconnect.',
+  ],
+  [ShieldCheck, 'Privacy First', 'Your device processes each frame. Your video stays with you.'],
+] as const;
+const steps = [
+  [
+    Camera,
+    'Allow camera access',
+    'Prop your device up to your side and fit your whole body in the frame.',
+  ],
+  [
+    PersonStanding,
+    'Start your set',
+    'Press Start, hold a straight plank, then lower and push back up.',
+  ],
+  [
+    ChartNoAxesCombined,
+    'Review your progress',
+    'Check your reps, time and pace. Save the set to your workout history.',
+  ],
+] as const;
+function useReveals() {
+  useEffect(() => {
+    const hash = window.location.hash.slice(1);
+    if (hash) document.getElementById(hash)?.scrollIntoView({ behavior: 'instant' });
+    if (!('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add('shown');
+          observer.unobserve(entry.target);
+        }
+      },
+      { rootMargin: '0px 0px -5%' },
+    );
+    const blocks = document.querySelectorAll('.landing [data-reveal]');
+    blocks.forEach((block) => {
+      block.classList.add('observed');
+      observer.observe(block);
+    });
+    return () => {
+      observer.disconnect();
+      blocks.forEach((block) => block.classList.remove('observed'));
+    };
+  }, []);
+}
 
 export function LandingPage() {
+  const { user } = useAuth();
+  useReveals();
+  const start = user ? '/workout' : '/signup';
   return (
-    <div className="min-h-svh flex flex-col bg-canvas text-ink">
-      {/* Subtle ambient lime glow */}
-      <div
-        className="pointer-events-none fixed inset-x-0 top-0 h-96 bg-[radial-gradient(ellipse_60%_50%_at_50%_-10%,rgba(200,255,0,0.12),transparent)]"
-        aria-hidden="true"
-      />
-
-      <header className="relative z-10 w-full max-w-6xl mx-auto flex h-16 sm:h-20 items-center justify-between px-4 sm:px-6 lg:px-8">
-        <BrandMark />
-        <nav className="flex items-center gap-2 sm:gap-3" aria-label="Account links">
-          <Link to="/login">
-            <Button variant="ghost" size="sm">
-              Log in
-            </Button>
-          </Link>
-          <Link to="/signup">
-            <Button variant="secondary" size="sm">
-              Sign up
-            </Button>
-          </Link>
-        </nav>
-      </header>
-
-      <main className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col justify-center py-12 sm:py-20">
-        <div className="max-w-3xl">
-          <div className="inline-flex items-center gap-2 rounded-full border border-lime-border bg-lime-dim px-3 py-1 text-xs font-medium text-lime mb-6">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            100% Private · Camera runs locally on device
+    <div className="landing" id="home">
+      <LandingHeader signedIn={!!user} start={start} />
+      <main>
+        <section className="hero">
+          <img className="hero-photo" src={heroPhoto} alt="" fetchPriority="high" />
+          <div className="hero-layout wrap">
+            <div className="pitch">
+              <svg viewBox="0 0 110 40" className="rep-wave" aria-hidden="true">
+                {[4, 9, 5, 17, 10, 6, 21, 34, 16, 29, 40, 24, 10, 7, 16, 10, 4, 7, 3].map(
+                  (height, i) => (
+                    <path
+                      key={i}
+                      d={`M${i * 6 + 1} ${20 - height / 2}v${height}`}
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                    />
+                  ),
+                )}
+              </svg>
+              <h1>
+                <span>Get stronger,</span> <span className="text-lime">one rep</span> <span>at a time.</span>
+              </h1>
+              <Link className="action" to={start}>
+                Start Training <ArrowRight size={18} />
+              </Link>
+              <p>Count. Compete. Conquer.</p>
+            </div>
           </div>
+        </section>
 
-          <h1 className="font-display text-6xl sm:text-7xl lg:text-8xl font-extrabold uppercase leading-[0.9] tracking-tight text-ink">
-            Count.
-            <br />
-            <span className="text-lime">Compete.</span>
-            <br />
-            Conquer.
-          </h1>
-
-          <p className="mt-6 max-w-xl text-base sm:text-lg text-ink-secondary leading-relaxed">
-            Precision push-up tracking powered by your device camera. Lock in your form,
-            build unbroken daily streaks, and own every single rep.
-          </p>
-
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link to="/dashboard">
-              <Button size="lg">
-                Open Dashboard
-                <ArrowRight className="h-4.5 w-4.5" />
-              </Button>
-            </Link>
-            <Link to="/workout">
-              <Button variant="secondary" size="lg">
-                <Camera className="h-4.5 w-4.5" />
-                Preview Workout
-              </Button>
+        <section className="wrap chapter" id="features">
+          <div data-reveal>
+            <p className="eyebrow">Features</p>
+            <h2 className="sport">
+              Train with <span>feedback.</span>
+            </h2>
+          </div>
+          <div className="feature-grid">
+            {features.map(([Icon, title, copy], i) => (
+              <article key={title} data-reveal style={{ transitionDelay: (i % 3) * 65 + 'ms' }}>
+                <div className="feature-card">
+                  <Icon size={27} />
+                  <h3>{title}</h3>
+                  <p>{copy}</p>
+                  {i === 0 && (
+                    <div className="rep-detail" aria-hidden="true">
+                      <ScanLine />
+                      <b className="sport">+1</b>
+                    </div>
+                  )}
+                  {i === 1 && (
+                    <svg className="form-detail" viewBox="0 0 160 50" aria-hidden="true">
+                      <path
+                        d="M5 42L48 7 98 21 155 36"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        fill="none"
+                      />
+                      {[
+                        [5, 42],
+                        [48, 7],
+                        [98, 21],
+                        [155, 36],
+                      ].map(([x, y]) => (
+                        <circle key={x} cx={x} cy={y} r="4" fill="currentColor" />
+                      ))}
+                    </svg>
+                  )}
+                  {i === 2 && (
+                    <div className="days-detail" aria-hidden="true">
+                      {'MTWTFSS'.split('').map((day, n) => (
+                        <span key={n}>{day}</span>
+                      ))}
+                    </div>
+                  )}
+                  {i === 3 && (
+                    <div className="bars-detail" aria-hidden="true">
+                      {[30, 60, 46, 70, 54, 88, 100].map((height) => (
+                        <i key={height} style={{ height: height + '%' }} />
+                      ))}
+                    </div>
+                  )}
+                  {i === 4 && <CloudCheck className="cloud-detail" aria-hidden="true" />}
+                  {i === 5 && <LockKeyhole className="lock-detail" aria-hidden="true" />}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+        <section id="how" className="wrap chapter">
+          <div data-reveal>
+            <p className="eyebrow">How it works</p>
+            <h2 className="sport">
+              From setup to <span>your first set.</span>
+            </h2>
+          </div>
+          <ol className="timeline" data-reveal>
+            {steps.map(([Icon, title, copy], index) => (
+              <li key={title}>
+                <div>
+                  <b className="sport">0{index + 1}</b>
+                  <Icon size={30} />
+                </div>
+                <h3>{title}</h3>
+                <p>{copy}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+        <section className="wrap chapter experience" data-reveal>
+          <div>
+            <p className="eyebrow">Performance analytics</p>
+            <h2 className="sport">
+              Every rep <span>counts.</span>
+            </h2>
+            <p>
+              See how your pace changes from set to set. Compare daily totals and follow your streak
+              through the week.
+            </p>
+            <Link className="text-link" to={user ? '/dashboard' : start}>
+              {user ? 'See my overview' : 'Start tracking'} <ArrowRight size={18} />
             </Link>
           </div>
-        </div>
-
-        <section
-          className="mt-16 sm:mt-24 grid gap-4 sm:grid-cols-3"
-          aria-label="Core capabilities"
-        >
-          {FEATURES.map(({ icon: Icon, title, description }) => (
-            <Card key={title} padding="lg" className="bg-surface/80">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-lime-dim border border-lime-border text-lime">
-                <Icon className="h-5 w-5" />
-              </span>
-              <h2 className="mt-4 text-base font-semibold text-ink">{title}</h2>
-              <p className="mt-2 text-sm text-ink-secondary leading-relaxed">{description}</p>
-            </Card>
-          ))}
+          <DashboardPreview />
+        </section>
+        <section id="privacy" className="wrap chapter privacy" data-reveal>
+          <div className="device" aria-hidden="true">
+            <div>
+              <Camera />
+              <span />
+              <ShieldCheck size={90} />
+              <span />
+              <Cpu />
+            </div>
+          </div>
+          <div>
+            <p className="eyebrow">Privacy first</p>
+            <h2 className="sport">
+              Your Camera.
+              <br />
+              Your Device.
+              <br />
+              <span>Your Privacy.</span>
+            </h2>
+            <p>
+              Pose tracking runs on your device. Camera frames are never uploaded. Only saved
+              workout results sync to your account.
+            </p>
+          </div>
+        </section>
+        <section className="finish" data-reveal>
+          <h2 className="sport">
+            Stop Counting Days.
+            <br />
+            <span>Start Counting Reps.</span>
+          </h2>
+          <Link className="action" to={start}>
+            Get Started <ArrowRight size={21} />
+          </Link>
         </section>
       </main>
-
-      <footer className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 border-t border-line/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-ink-muted">
-        <span>REP-CLASH · MVP Build</span>
-        <span>Phase 1: Frontend Foundation (Mock Data)</span>
+      <footer className="wrap">
+        <div>
+          <a className="brand-link" href="#home">
+            <BrandMark animated />
+          </a>
+          <p>Count. Compete. Conquer.</p>
+        </div>
+        <nav aria-label="Footer">
+          <LandingLinks />
+        </nav>
+        <small>© {new Date().getFullYear()} REP-CLASH</small>
       </footer>
     </div>
   );

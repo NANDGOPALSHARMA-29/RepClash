@@ -1,4 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense, useLayoutEffect } from 'react';
+import { BrowserRouter, useLocation, Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { AppLayout } from './components/layout/AppLayout';
 import { AuthLayout } from './components/layout/AuthLayout';
@@ -9,13 +10,26 @@ import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { SignupPage } from './pages/SignupPage';
-import { WorkoutPage } from './pages/WorkoutPage';
+
 import { WorkoutSummaryPage } from './pages/WorkoutSummaryPage';
+
+const WorkoutPage = lazy(async () => ({
+  default: (await import('./pages/WorkoutPage')).WorkoutPage,
+}));
+
+function ScrollToPage() {
+  const { pathname } = useLocation();
+  useLayoutEffect(() => {
+    if (!window.location.hash) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname]);
+  return null;
+}
 
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <ScrollToPage />
         <Routes>
           <Route path="/" element={<LandingPage />} />
 
@@ -27,7 +41,14 @@ function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<AppLayout />}>
               <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/workout" element={<WorkoutPage />} />
+              <Route
+                path="/workout"
+                element={
+                  <Suspense fallback={<p role="status">Loading workout…</p>}>
+                    <WorkoutPage />
+                  </Suspense>
+                }
+              />
               <Route path="/workout/summary" element={<WorkoutSummaryPage />} />
               <Route path="/history" element={<HistoryPage />} />
               <Route path="/profile" element={<ProfilePage />} />

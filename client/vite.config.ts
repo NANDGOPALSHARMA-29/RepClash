@@ -1,7 +1,7 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
-import { VitePWA } from 'vite-plugin-pwa'
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   plugins: [
@@ -14,8 +14,8 @@ export default defineConfig({
         name: 'REP-CLASH',
         short_name: 'REP-CLASH',
         description: 'Count. Compete. Conquer. Camera-based push-up counter and fitness tracker.',
-        theme_color: '#08090a',
-        background_color: '#08090a',
+        theme_color: '#090b0a',
+        background_color: '#090b0a',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
@@ -40,11 +40,17 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,webp,svg,woff2,ttf}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         // Never cache API or sensitive authentication responses.
         runtimeCaching: [
+          {
+            urlPattern:
+              /^https:\/\/(?:cdn\.jsdelivr\.net\/npm\/@mediapipe\/tasks-vision@[^/]+\/wasm\/|storage\.googleapis\.com\/mediapipe-models\/pose_landmarker\/)/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'pose-assets-v1', cacheableResponse: { statuses: [0, 200] } },
+          },
           {
             urlPattern: /^\/api\//,
             handler: 'NetworkOnly',
@@ -65,4 +71,4 @@ export default defineConfig({
       },
     },
   },
-})
+});

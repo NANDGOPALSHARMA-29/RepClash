@@ -9,13 +9,13 @@ export function AuthLayout() {
           <BrandMark />
         </Link>
         <Link
-          to="/dashboard"
+          to="/"
           className="text-sm font-medium text-ink-secondary hover:text-lime transition-colors"
         >
-          Dashboard Preview
+          Back home
         </Link>
       </header>
-      <main className="flex-1 flex items-center justify-center px-4 py-10">
+      <main className="flex-1 flex items-center justify-center px-4 py-10 bg-[radial-gradient(ellipse_at_top,#192215,transparent_65%)]">
         <div className="w-full max-w-md">
           <Outlet />
         </div>

@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, Layers, Loader2, Trophy, X } from 'lucide-react';
+import { useWorkouts } from '../hooks/useWorkouts';
+import { LoadStatus, EmptyWorkouts } from '../components/workout/Progress';
+import { WeeklyActivityChart } from '../components/workout/WeeklyActivityChart';
+import { useMemo, useState } from 'react';
+import { CalendarDays, Layers, Trophy, X } from 'lucide-react';
 import { Card } from '../components/ui/Card';
 import { StatTile } from '../components/ui/StatTile';
 import { SessionRow } from '../components/workout/SessionRow';
-import { useAuth } from '../context/AuthContext';
-import { deleteLocalWorkout, listLocalWorkouts } from '../db/indexedDB';
+import { deleteLocalWorkout } from '../db/indexedDB';
 import { api } from '../lib/api';
 import { formatDayKey } from '../lib/format';
 import type { WorkoutSession } from '../types/workout';
@@ -31,67 +33,28 @@ function formatGroupDate(dayKey: string): string {
 }
 
 export function HistoryPage() {
-  const { user } = useAuth();
-  const userId = user?.id ?? '';
   const [range, setRange] = useState<RangeFilter>('all');
   const [selectedDate, setSelectedDate] = useState('');
   const [referenceTime] = useState(() => Date.now());
-  const [sessions, setSessions] = useState<WorkoutSession[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-
-    async function load() {
-      try {
-        const { data } = await api.get<{ workouts: Omit<WorkoutSession, 'syncStatus'>[] }>(
-          '/workouts',
-        );
-        if (!active) return;
-
-        const remote: WorkoutSession[] = data.workouts.map((w) => ({
-          ...w,
-          syncStatus: 'synced',
-        }));
-
-        const local = await listLocalWorkouts(userId).catch(() => []);
-        const remoteIds = new Set(remote.map((w) => w.clientSessionId));
-        const pendingLocal = local.filter((w) => !remoteIds.has(w.clientSessionId));
-        const merged = [...pendingLocal, ...remote].sort((a, b) =>
-          b.completedAt.localeCompare(a.completedAt),
-        );
-
-        setSessions(merged);
-      } catch {
-        if (!active) return;
-        const local = await listLocalWorkouts(userId).catch(() => []);
-        setSessions(local);
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-
-    void load();
-    return () => {
-      active = false;
-    };
-  }, [userId]);
-
+  const data = useWorkouts();
+  const { sessions, loading } = data;
+  const [deleting, setDeleting] = useState<WorkoutSession | null>(null);
+  const [deleteError, setDeleteError] = useState('');
   async function handleDelete(session: WorkoutSession) {
-    if (session.syncStatus === 'synced') {
-      try {
-        await api.delete(`/workouts/${session.id}`);
-      } catch {
-        return;
-      }
+    setDeleting(null);
+    setDeleteError('');
+    try {
+      if (session.syncStatus === 'synced') await api.delete('/workouts/' + session.id);
+      await deleteLocalWorkout(session.clientSessionId);
+      data.reload();
+      window.dispatchEvent(new Event('workouts-changed'));
+    } catch {
+      setDeleteError('Could not remove this workout. Check your connection and retry.');
     }
-    await deleteLocalWorkout(session.clientSessionId).catch(() => {});
-    setSessions((prev) => prev.filter((s) => s.clientSessionId !== session.clientSessionId));
   }
-
   const filteredSessions = useMemo(() => {
     const todayKey = new Date(referenceTime).toISOString().slice(0, 10);
-    const sevenDaysAgo = referenceTime - 7 * 24 * 3600 * 1000;
+    const sevenDaysAgo = Date.parse(todayKey) - 6 * 86400000;
 
     return sessions.filter((s) => {
       if (selectedDate) return formatDayKey(s.completedAt) === selectedDate;
@@ -114,7 +77,7 @@ export function HistoryPage() {
   }, [filteredSessions]);
 
   const filteredReps = filteredSessions.reduce((sum, s) => sum + s.reps, 0);
-  const lifetimeReps = sessions.reduce((sum, s) => sum + s.reps, 0);
+  const lifetimeReps = data.stats.lifetimeReps;
 
   return (
     <div className="space-y-6">
@@ -124,7 +87,7 @@ export function HistoryPage() {
             History
           </h1>
           <p className="mt-1.5 text-sm text-ink-secondary">
-            Completed workout sessions and daily totals.
+            Daily totals in UTC · Session times shown locally.
           </p>
         </div>
 
@@ -172,56 +135,96 @@ export function HistoryPage() {
         </div>
       </div>
 
-      <section className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4" aria-label="History summary">
-        <StatTile label="Filtered Reps" value={filteredReps} icon={CalendarDays} accent />
-        <StatTile label="Sessions" value={filteredSessions.length} icon={Layers} />
-        <StatTile label="Lifetime Total" value={lifetimeReps.toLocaleString()} icon={Trophy} />
-      </section>
+      <LoadStatus data={data} />
+      {deleteError && (
+        <p role="alert" className="text-status-danger">
+          {deleteError}
+        </p>
+      )}
+      {!loading && (!data.error || sessions.length > 0) && (
+        <>
+          <Card>
+            <h2 className="font-semibold mb-2">Last 7 days · reps</h2>
+            <WeeklyActivityChart data={data.stats.weeklyActivity} />
+          </Card>
+          <section
+            className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4"
+            aria-label="History summary"
+          >
+            <StatTile label="Filtered Reps" value={filteredReps} icon={CalendarDays} accent />
+            <StatTile label="Sessions" value={filteredSessions.length} icon={Layers} />
+            <StatTile label="Lifetime Total" value={lifetimeReps.toLocaleString()} icon={Trophy} />
+          </section>
 
-      <Card padding="none" className="overflow-hidden">
-        <div className="px-5 py-4 border-b border-line flex items-center justify-between">
-          <h2 className="text-base font-semibold text-ink">Workout Sessions</h2>
-          <span className="text-xs text-ink-muted tabular-nums">
-            {filteredSessions.length} shown
-          </span>
-        </div>
+          <Card padding="none" className="overflow-hidden">
+            <div className="px-5 py-4 border-b border-line flex items-center justify-between">
+              <h2 className="text-base font-semibold text-ink">Workout Sessions</h2>
+              <span className="text-xs text-ink-muted tabular-nums">
+                {filteredSessions.length} shown
+              </span>
+            </div>
 
-        {loading ? (
-          <div className="py-12 flex items-center justify-center gap-2 text-sm text-ink-muted">
-            <Loader2 className="h-4 w-4 animate-spin text-lime" />
-            Loading workouts…
-          </div>
-        ) : groupedByDay.length > 0 ? (
-          <div>
-            {groupedByDay.map(([dayKey, group]) => (
-              <div key={dayKey}>
-                <div className="flex items-center justify-between bg-surface-raised/60 border-y border-line px-5 py-2 text-xs">
-                  <span className="font-semibold text-ink-secondary uppercase tracking-wider">
-                    {formatGroupDate(dayKey)}
-                  </span>
-                  <span className="font-medium text-lime tabular-nums">
-                    {group.reps} reps · {group.items.length}{' '}
-                    {group.items.length === 1 ? 'session' : 'sessions'}
-                  </span>
-                </div>
-                <div className="divide-y divide-line">
-                  {group.items.map((session) => (
-                    <SessionRow
-                      key={session.clientSessionId}
-                      session={session}
-                      onDelete={(s) => void handleDelete(s)}
-                    />
-                  ))}
-                </div>
+            {!sessions.length ? (
+              <EmptyWorkouts />
+            ) : groupedByDay.length > 0 ? (
+              <div>
+                {groupedByDay.map(([dayKey, group]) => (
+                  <div key={dayKey}>
+                    <div className="flex items-center justify-between bg-surface-raised/60 border-y border-line px-5 py-2 text-xs">
+                      <span className="font-semibold text-ink-secondary uppercase tracking-wider">
+                        {formatGroupDate(dayKey)}
+                      </span>
+                      <span className="font-medium text-lime tabular-nums">
+                        {group.reps} reps · {group.items.length}{' '}
+                        {group.items.length === 1 ? 'session' : 'sessions'}
+                      </span>
+                    </div>
+                    <div className="divide-y divide-line">
+                      {group.items.map((session) => (
+                        <SessionRow
+                          key={session.clientSessionId}
+                          session={session}
+                          onDelete={setDeleting}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
+            ) : (
+              <div className="py-12 px-4 text-center text-sm text-ink-muted">
+                No workouts recorded for this date range yet.
+              </div>
+            )}
+          </Card>
+          {data.stats.lifetimeSessions > sessions.length && (
+            <p className="text-sm text-ink-muted">
+              Filters cover the latest {sessions.length} sessions.
+            </p>
+          )}
+        </>
+      )}
+      {deleting && (
+        <dialog
+          ref={(node) => {
+            if (node && !node.open) node.showModal();
+          }}
+          onCancel={() => setDeleting(null)}
+          aria-labelledby="remove-title"
+          className="m-auto rounded-2xl bg-surface text-ink p-6 backdrop:bg-black/75"
+        >
+          <h2 id="remove-title" className="text-lg font-semibold">
+            Delete this {deleting.reps}-rep workout?
+          </h2>
+          <p className="mt-2 text-sm text-ink-secondary">This cannot be undone.</p>
+          <div className="mt-5 flex justify-end gap-4">
+            <button onClick={() => setDeleting(null)}>Cancel</button>
+            <button className="text-status-danger p-3" onClick={() => void handleDelete(deleting)}>
+              Delete
+            </button>
           </div>
-        ) : (
-          <div className="py-12 px-4 text-center text-sm text-ink-muted">
-            No workouts recorded for this date range yet.
-          </div>
-        )}
-      </Card>
+        </dialog>
+      )}
     </div>
   );
 }

@@ -13,6 +13,7 @@ import type {
 } from '../types/pose';
 
 interface UsePoseCameraOptions {
+  onInterrupted?: () => void;
   onLandmarks?: LandmarksFrameHandler;
 }
 
@@ -38,6 +39,10 @@ function getCameraErrorMessage(err: unknown): string {
 }
 
 export function usePoseCamera(options: UsePoseCameraOptions = {}) {
+  const interrupted = useRef(options.onInterrupted);
+  useEffect(() => {
+    interrupted.current = options.onInterrupted;
+  }, [options.onInterrupted]);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -125,6 +130,18 @@ export function usePoseCamera(options: UsePoseCameraOptions = {}) {
         }
 
         streamRef.current = stream;
+        stream.getVideoTracks()[0]?.addEventListener(
+          'ended',
+          () => {
+            if (runId !== activeRunIdRef.current) return;
+            activeRunIdRef.current++;
+            stopTracks();
+            interrupted.current?.();
+            setError('The camera disconnected. Reconnect it to continue.');
+            setStatus('error');
+          },
+          { once: true },
+        );
         const video = videoRef.current;
         if (!video) {
           throw new Error('Video preview element not mounted.');

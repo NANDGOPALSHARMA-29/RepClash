@@ -1,140 +1,83 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { CloudUpload, Loader2, Wifi, WifiOff } from 'lucide-react';
+import { LogOut, Cloud, CloudOff } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useOfflineSync } from '../../hooks/useOfflineSync';
 import { BrandMark } from '../ui/BrandMark';
 import { PRIMARY_NAV_ITEMS } from './navConfig';
 
 export function AppLayout() {
-  const { user } = useAuth();
-  const { online, syncing, pendingCount } = useOfflineSync(user?.id);
-
+  const { user, logout } = useAuth();
+  const sync = useOfflineSync(user?.id);
+  const { online, pendingCount, label } = sync;
+  const Icon = online ? Cloud : CloudOff;
+  const connection = (
+    <Link to="/profile" className="flex items-center gap-2 text-xs py-2 text-ink-secondary">
+      <Icon size={16} className={!online || pendingCount ? 'text-status-warn' : 'text-lime'} />
+      <span role="status">
+        {label}
+        {pendingCount ? ' · ' + pendingCount + ' pending' : ''}
+      </span>
+    </Link>
+  );
   return (
-    <div className="min-h-svh flex bg-canvas text-ink">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-line bg-surface/60 backdrop-blur-sm">
-        <div className="flex h-16 items-center px-6 border-b border-line">
-          <Link to="/" className="focus-visible:outline-2 focus-visible:outline-lime rounded-md">
-            <BrandMark />
-          </Link>
-        </div>
-
-        <nav className="flex-1 px-3 py-5 space-y-1.5" aria-label="Primary navigation">
-          {PRIMARY_NAV_ITEMS.map(({ to, label, icon: Icon, accent }) => (
+    <div className="min-h-svh lg:pl-60">
+      <header className="lg:hidden flex justify-between items-center h-16 px-4 border-b border-line">
+        <Link to="/">
+          <BrandMark />
+        </Link>
+        {connection}
+      </header>
+      <aside className="fixed bottom-0 inset-x-0 lg:right-auto lg:top-0 lg:w-60 z-30 border-t lg:border-t-0 lg:border-r border-line bg-[#111512] pb-safe lg:p-5 lg:flex lg:flex-col">
+        <Link className="hidden lg:block py-3 mb-10" to="/">
+          <BrandMark />
+        </Link>
+        <nav className="grid grid-cols-4 py-1 lg:grid-cols-1 lg:gap-2" aria-label="Main">
+          {PRIMARY_NAV_ITEMS.map(({ label, to, icon: Item }) => (
             <NavLink
               key={to}
               to={to}
               className={({ isActive }) =>
-                [
-                  'flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors',
-                  isActive
-                    ? accent
-                      ? 'bg-lime text-canvas font-semibold'
-                      : 'bg-lime-dim text-lime border border-lime-border'
-                    : accent
-                      ? 'text-ink bg-surface-raised border border-line hover:border-lime-border hover:text-lime'
-                      : 'text-ink-secondary hover:text-ink hover:bg-surface-raised border border-transparent',
-                ].join(' ')
+                'flex flex-col lg:flex-row items-center gap-1 lg:gap-3 py-2 lg:p-3 rounded-xl font-semibold text-xs lg:text-sm transition-colors ' +
+                (isActive
+                  ? 'text-lime lg:bg-lime-dim'
+                  : 'text-ink-secondary hover:text-ink hover:bg-surface-raised')
               }
             >
-              <Icon className="h-4.5 w-4.5 shrink-0" strokeWidth={2} />
-              <span>{label}</span>
+              <Item size={20} />
+              {label}
             </NavLink>
           ))}
         </nav>
-
-        <div className="p-4 border-t border-line">
-          <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-raised border border-line px-3.5 py-3">
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-ink truncate">{user?.name ?? 'Athlete'}</p>
-              <p className="text-[11px] text-ink-muted truncate">
-                {!online
-                  ? pendingCount > 0
-                    ? `Offline · ${pendingCount} pending`
-                    : 'Offline mode'
-                  : syncing
-                    ? 'Syncing workouts…'
-                    : pendingCount > 0
-                      ? `${pendingCount} pending sync`
-                      : user?.email ?? 'Signed out'}
-              </p>
-            </div>
-            {!online ? (
-              <WifiOff className="h-4 w-4 text-status-warn shrink-0" aria-label="Offline" />
-            ) : syncing ? (
-              <Loader2 className="h-4 w-4 text-lime animate-spin shrink-0" aria-label="Syncing" />
-            ) : pendingCount > 0 ? (
-              <CloudUpload className="h-4 w-4 text-status-warn shrink-0" aria-label="Pending sync" />
-            ) : (
-              <Wifi className="h-4 w-4 text-status-ok shrink-0" aria-label="Online" />
-            )}
-          </div>
+        <div className="hidden lg:block mt-auto border-t border-line pt-4">
+          {connection}
+          <Link className="block truncate font-semibold my-2" to="/profile">
+            {user?.name}
+          </Link>
+          <button
+            className="inline-flex gap-2 py-3 text-sm text-ink-secondary hover:text-status-danger"
+            onClick={() => void logout().catch(() => {})}
+          >
+            <LogOut size={18} />
+            Log out
+          </button>
         </div>
       </aside>
-
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 lg:pl-64">
-        {/* Mobile Top Bar */}
-        <header className="lg:hidden sticky top-0 z-30 flex h-14 items-center justify-between px-4 border-b border-line bg-canvas/90 backdrop-blur-md pt-safe">
-          <Link to="/" className="focus-visible:outline-2 focus-visible:outline-lime rounded-md">
-            <BrandMark />
-          </Link>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface border border-line px-2.5 py-1 text-[11px] font-medium text-ink-secondary">
-            <span
-              className={[
-                'h-1.5 w-1.5 rounded-full',
-                !online ? 'bg-status-warn' : syncing ? 'bg-lime animate-pulse' : 'bg-status-ok',
-              ].join(' ')}
-            />
-            {!online ? 'Offline' : syncing ? 'Syncing' : pendingCount > 0 ? `${pendingCount} Pending` : 'Synced'}
-          </span>
-        </header>
-
-        <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-28 lg:py-8">
-          <Outlet />
-        </main>
-
-        {/* Mobile Bottom Navigation */}
-        <nav
-          className="lg:hidden fixed inset-x-0 bottom-0 z-30 border-t border-line bg-canvas/95 backdrop-blur-md pb-safe"
-          aria-label="Mobile navigation"
-        >
-          <div className="grid grid-cols-4 max-w-lg mx-auto px-2 pt-2">
-            {PRIMARY_NAV_ITEMS.map(({ to, label, icon: Icon, accent }) => (
-              <NavLink
-                key={to}
-                to={to}
-                className={({ isActive }) =>
-                  [
-                    'flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[11px] font-medium transition-colors',
-                    isActive
-                      ? 'text-lime'
-                      : 'text-ink-muted hover:text-ink-secondary',
-                  ].join(' ')
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <span
-                      className={[
-                        'flex h-8 w-12 items-center justify-center rounded-full transition-colors',
-                        isActive
-                          ? accent
-                            ? 'bg-lime text-canvas'
-                            : 'bg-lime-dim text-lime'
-                          : '',
-                      ].join(' ')}
-                    >
-                      <Icon className="h-4.5 w-4.5" strokeWidth={isActive ? 2.25 : 1.9} />
-                    </span>
-                    <span>{label}</span>
-                  </>
-                )}
-              </NavLink>
-            ))}
+      <main className="max-w-6xl mx-auto px-4 sm:px-7 pt-5 pb-26 lg:p-8">
+        {!online && (
+          <p className="text-xs text-status-warn mb-3">
+            You’re offline. Saved workouts will sync when you reconnect.
+          </p>
+        )}
+        {label === 'Sync completed' && (
+          <div
+            role="status"
+            className="sync-toast fixed top-4 left-1/2 -translate-x-1/2 pointer-events-none z-40 rounded-full bg-lime text-canvas text-sm font-semibold px-5 py-3"
+          >
+            Workouts synced
           </div>
-        </nav>
-      </div>
+        )}
+        <Outlet context={sync} />
+      </main>
     </div>
   );
 }

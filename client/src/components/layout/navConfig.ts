@@ -9,7 +9,7 @@ export interface NavItem {
 }
 
 export const PRIMARY_NAV_ITEMS: NavItem[] = [
-  { to: '/dashboard', label: 'Home', icon: Home },
+  { to: '/dashboard', label: 'Overview', icon: Home },
   { to: '/workout', label: 'Workout', icon: Camera, accent: true },
   { to: '/history', label: 'History', icon: Clock },
   { to: '/profile', label: 'Profile', icon: User },

@@ -1,28 +1,29 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @theme {
-  --color-canvas: #08090a;
-  --color-surface: #111315;
-  --color-surface-raised: #171a1e;
-  --color-surface-hover: #1e2227;
-  --color-line: #23272d;
-  --color-line-strong: #323841;
+  --color-canvas: #090b0a;
+  --color-surface: #161b17;
+  --color-surface-raised: #202720;
+  --color-surface-hover: #293029;
+  --color-line: #2a312b;
+  --color-line-strong: #444d45;
 
-  --color-lime: #c8ff00;
-  --color-lime-hover: #b6ea00;
+  --color-lime: #c6ff3d;
+  --color-lime-hover: #d6ff76;
   --color-lime-dim: rgba(200, 255, 0, 0.12);
   --color-lime-border: rgba(200, 255, 0, 0.32);
 
-  --color-ink: #f4f6f1;
-  --color-ink-secondary: #9ba3ab;
-  --color-ink-muted: #656e78;
+  --color-ink: #f5f7f2;
+  --color-ink-secondary: #b2bab1;
+  --color-ink-muted: #9da69c;
 
   --color-status-ok: #4ade80;
   --color-status-warn: #fbbf24;
   --color-status-danger: #f87171;
 
-  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Barlow Condensed", "Inter", system-ui, sans-serif;
+  --font-sans:
+    'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: Sport, 'Inter', system-ui, sans-serif;
 }
 
 @layer base {
@@ -55,4 +56,116 @@
 
 .pt-safe {
   padding-top: env(safe-area-inset-top);
+}
+
+@font-face {
+  font-family: Sport;
+  src: url('/BarlowCondensed-ExtraBoldItalic.ttf');
+  font-weight: 600 900;
+  font-display: swap;
+}
+:focus-visible {
+  outline: 2px solid var(--color-lime);
+  outline-offset: 4px;
+}
+html {
+  scroll-behavior: smooth;
+}
+button:not(:disabled) {
+  cursor: pointer;
+}
+.sport {
+  font-family: var(--font-display);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.022em;
+}
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 54px;
+  padding: 0 24px;
+  border-radius: 11px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  background: var(--color-lime);
+  color: var(--color-canvas);
+  transition: 0.18s;
+}
+.action.small {
+  min-height: 43px;
+  font-size: 0.875rem;
+  padding: 0 18px;
+  gap: 9px;
+}
+.action.secondary {
+  background: #111512;
+  color: var(--color-ink);
+  border: 1px solid #383f39;
+}
+.action:hover {
+  background: var(--color-lime-hover);
+  transform: translateY(-2px);
+}
+.action.secondary:hover {
+  background: #202720;
+}
+.action:active {
+  transform: scale(0.98);
+}
+@media (max-width: 600px) {
+  input:not([type='date']) {
+    font-size: 16px;
+  }
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+main > div,
+[role='status'],
+.metric,
+dialog[open] {
+  animation: enter 0.25s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (max-height: 760px) {
+  .setup-photo {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  header .sport {
+    font-size: 1.25rem;
+  }
+}
+
+.sync-toast {
+  animation:
+    enter 0.2s ease-out,
+    hide-toast 0.2s 3s forwards;
+}
+@keyframes hide-toast {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
 }

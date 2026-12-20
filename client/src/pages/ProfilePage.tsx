@@ -1,14 +1,19 @@
+import { useOutletContext } from 'react-router-dom';
+import { Metrics, LoadStatus } from '../components/workout/Progress';
+import { useWorkouts } from '../hooks/useWorkouts';
 import { useNavigate } from 'react-router-dom';
-import { HardDrive, Lock, LogOut, RefreshCw, ShieldCheck, User } from 'lucide-react';
+import { HardDrive, LogOut, RefreshCw, ShieldCheck, User } from 'lucide-react';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { useAuth } from '../context/AuthContext';
-import { useOfflineSync } from '../hooks/useOfflineSync';
+import type { useOfflineSync } from '../hooks/useOfflineSync';
 
 export function ProfilePage() {
   const { user, logout } = useAuth();
-  const { online, syncing, pendingCount, triggerSync } = useOfflineSync(user?.id);
+  const { online, syncing, pendingCount, triggerSync, label } =
+    useOutletContext<ReturnType<typeof useOfflineSync>>();
+  const data = useWorkouts();
   const navigate = useNavigate();
 
   async function handleLogout() {
@@ -17,7 +22,7 @@ export function ProfilePage() {
   }
 
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="space-y-6 ">
       <div>
         <div className="flex items-center gap-2.5">
           <h1 className="font-display text-4xl sm:text-5xl font-extrabold uppercase tracking-tight leading-none text-ink">
@@ -30,7 +35,10 @@ export function ProfilePage() {
         </p>
       </div>
 
-      <Card padding="lg" className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+      <Card
+        padding="lg"
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-5"
+      >
         <div className="flex items-center gap-4 min-w-0">
           <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-lime-dim border border-lime-border text-lime">
             <User className="h-7 w-7" />
@@ -60,8 +68,8 @@ export function ProfilePage() {
           </div>
           <h3 className="text-sm font-semibold text-ink pt-1">Camera Privacy</h3>
           <p className="text-xs text-ink-secondary leading-relaxed">
-            Video processing runs strictly on your device. Only workout counts and metadata
-            are ever stored or synchronized.
+            Video processing runs strictly on your device. Only workout counts and metadata are ever
+            stored or synchronized.
           </p>
         </Card>
 
@@ -70,13 +78,11 @@ export function ProfilePage() {
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-surface-raised border border-line text-ink-secondary">
               <HardDrive className="h-4.5 w-4.5" />
             </span>
-            <Badge tone={!online ? 'warn' : pendingCount > 0 ? 'warn' : 'ok'}>
-              {!online ? 'Offline' : pendingCount > 0 ? `${pendingCount} pending` : 'Synced'}
-            </Badge>
+            <Badge tone={!online ? 'warn' : pendingCount > 0 ? 'warn' : 'ok'}>{label}</Badge>
           </div>
           <h3 className="text-sm font-semibold text-ink pt-1">Offline Sync Queue</h3>
           <p className="text-xs text-ink-secondary leading-relaxed">
-            Workouts are saved immediately in IndexedDB and auto-sync to MongoDB when online.
+            Saved workouts sync when you reconnect. Keep this app open until pending uploads finish.
           </p>
           {pendingCount > 0 && online ? (
             <Button
@@ -93,16 +99,8 @@ export function ProfilePage() {
         </Card>
       </div>
 
-      <Card padding="lg" className="flex items-start gap-3">
-        <Lock className="h-4.5 w-4.5 text-ink-muted shrink-0 mt-0.5" />
-        <div className="space-y-1">
-          <h3 className="text-sm font-semibold text-ink">Competition Modules (Post-MVP)</h3>
-          <p className="text-xs text-ink-secondary leading-relaxed">
-            Friends, 1v1 battles, global leaderboards, campus challenges, and badges are
-            intentionally deferred until the core MVP is complete.
-          </p>
-        </div>
-      </Card>
+      <LoadStatus data={data} />
+      {!data.loading && (!data.error || data.sessions.length > 0) && <Metrics data={data} />}
     </div>
   );
 }

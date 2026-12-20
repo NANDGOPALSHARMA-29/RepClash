@@ -1,3 +1,4 @@
+import { PasswordField } from '../components/auth/PasswordField';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
@@ -10,6 +11,7 @@ export function SignupPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
 
+  const [confirm, setConfirm] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -19,6 +21,8 @@ export function SignupPage() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError('');
+    if (name.trim().length < 2) return setError('Enter at least two characters for your name.');
+    if (password !== confirm) return setError('Passwords do not match.');
     if (password.length < 8) {
       setError('Password must be at least 8 characters');
       return;
@@ -60,7 +64,7 @@ export function SignupPage() {
             htmlFor="signup-name"
             className="block text-xs font-medium uppercase tracking-wider text-ink-secondary"
           >
-            Name
+            Full name
           </label>
           <input
             id="signup-name"
@@ -68,6 +72,7 @@ export function SignupPage() {
             autoComplete="name"
             required
             minLength={2}
+            maxLength={80}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Alex Rivera"
@@ -94,26 +99,14 @@ export function SignupPage() {
           />
         </div>
 
-        <div className="space-y-1.5">
-          <label
-            htmlFor="signup-password"
-            className="block text-xs font-medium uppercase tracking-wider text-ink-secondary"
-          >
-            Password
-          </label>
-          <input
-            id="signup-password"
-            type="password"
-            autoComplete="new-password"
-            required
-            minLength={8}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Minimum 8 characters"
-            className="w-full h-11 rounded-xl bg-surface-raised border border-line px-3.5 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-lime"
-          />
-        </div>
-
+        <PasswordField id="signup-password" value={password} onChange={setPassword} signup />
+        <PasswordField
+          id="confirm"
+          label="Confirm password"
+          value={confirm}
+          onChange={setConfirm}
+          signup
+        />
         <Button type="submit" size="lg" fullWidth disabled={submitting}>
           {submitting ? (
             <>
