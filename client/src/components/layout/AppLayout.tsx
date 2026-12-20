@@ -7,7 +7,7 @@ import { PRIMARY_NAV_ITEMS } from './navConfig';
 
 export function AppLayout() {
   const { user } = useAuth();
-  const { online, syncing, pendingCount } = useOfflineSync(Boolean(user));
+  const { online, syncing, pendingCount } = useOfflineSync(user?.id);
 
   return (
     <div className="min-h-svh flex bg-canvas text-ink">

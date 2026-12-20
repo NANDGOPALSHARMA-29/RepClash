@@ -2,6 +2,7 @@ export type SyncStatus = 'synced' | 'pending' | 'local';
 
 export interface WorkoutSession {
   id: string;
+  userId?: string;
   clientSessionId: string;
   reps: number;
   duration: number; // seconds

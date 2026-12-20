@@ -3,6 +3,7 @@ import { CalendarDays, Layers, Loader2, Trophy, X } from 'lucide-react';
 import { Card } from '../components/ui/Card';
 import { StatTile } from '../components/ui/StatTile';
 import { SessionRow } from '../components/workout/SessionRow';
+import { useAuth } from '../context/AuthContext';
 import { deleteLocalWorkout, listLocalWorkouts } from '../db/indexedDB';
 import { api } from '../lib/api';
 import { formatDayKey } from '../lib/format';
@@ -30,6 +31,8 @@ function formatGroupDate(dayKey: string): string {
 }
 
 export function HistoryPage() {
+  const { user } = useAuth();
+  const userId = user?.id ?? '';
   const [range, setRange] = useState<RangeFilter>('all');
   const [selectedDate, setSelectedDate] = useState('');
   const [referenceTime] = useState(() => Date.now());
@@ -51,7 +54,7 @@ export function HistoryPage() {
           syncStatus: 'synced',
         }));
 
-        const local = await listLocalWorkouts().catch(() => []);
+        const local = await listLocalWorkouts(userId).catch(() => []);
         const remoteIds = new Set(remote.map((w) => w.clientSessionId));
         const pendingLocal = local.filter((w) => !remoteIds.has(w.clientSessionId));
         const merged = [...pendingLocal, ...remote].sort((a, b) =>
@@ -61,7 +64,7 @@ export function HistoryPage() {
         setSessions(merged);
       } catch {
         if (!active) return;
-        const local = await listLocalWorkouts().catch(() => []);
+        const local = await listLocalWorkouts(userId).catch(() => []);
         setSessions(local);
       } finally {
         if (active) setLoading(false);
@@ -72,7 +75,7 @@ export function HistoryPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [userId]);
 
   async function handleDelete(session: WorkoutSession) {
     if (session.syncStatus === 'synced') {

@@ -15,6 +15,7 @@ import { Card } from '../components/ui/Card';
 import { StatTile } from '../components/ui/StatTile';
 import { SessionRow } from '../components/workout/SessionRow';
 import { WeeklyActivityChart } from '../components/workout/WeeklyActivityChart';
+import { useAuth } from '../context/AuthContext';
 import { listLocalWorkouts } from '../db/indexedDB';
 import { api } from '../lib/api';
 import type { DailyActivity, WorkoutSession } from '../types/workout';
@@ -84,6 +85,8 @@ function computeStatsFromSessions(sessions: WorkoutSession[]): StatsResponse {
 }
 
 export function DashboardPage() {
+  const { user } = useAuth();
+  const userId = user?.id ?? '';
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<StatsResponse>({
     todayReps: 0,
@@ -112,8 +115,8 @@ export function DashboardPage() {
           syncStatus: 'synced',
         }));
 
-        // Include any locally saved pending workouts not yet synced.
-        const local = await listLocalWorkouts().catch(() => []);
+        // Include only this user's locally saved pending workouts not yet synced.
+        const local = await listLocalWorkouts(userId).catch(() => []);
         const remoteIds = new Set(remote.map((w) => w.clientSessionId));
         const pendingLocal = local.filter((w) => !remoteIds.has(w.clientSessionId));
         const merged = [...pendingLocal, ...remote].sort((a, b) =>
@@ -124,7 +127,7 @@ export function DashboardPage() {
         setRecentSessions(merged.slice(0, 4));
       } catch {
         if (!active) return;
-        const local = await listLocalWorkouts().catch(() => []);
+        const local = await listLocalWorkouts(userId).catch(() => []);
         setStats(computeStatsFromSessions(local));
         setRecentSessions(local.slice(0, 4));
       } finally {
@@ -136,7 +139,7 @@ export function DashboardPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [userId]);
 
   const goalPct = Math.min(100, Math.round((stats.todayReps / DAILY_GOAL) * 100));
   const remaining = Math.max(0, DAILY_GOAL - stats.todayReps);

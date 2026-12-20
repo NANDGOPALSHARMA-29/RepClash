@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getPendingSyncCount, syncPendingWorkouts } from '../lib/syncManager';
 
-export function useOfflineSync(enabled: boolean) {
+export function useOfflineSync(userId: string | undefined) {
   const [online, setOnline] = useState(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
@@ -9,26 +9,26 @@ export function useOfflineSync(enabled: boolean) {
   const [pendingCount, setPendingCount] = useState(0);
 
   const runSync = useCallback(async () => {
-    if (!enabled) return;
+    if (!userId) return;
     setSyncing(true);
     try {
-      const result = await syncPendingWorkouts();
+      const result = await syncPendingWorkouts(userId);
       setPendingCount(result.remaining);
     } finally {
       setSyncing(false);
     }
-  }, [enabled]);
+  }, [userId]);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!userId) return;
 
     let active = true;
-    void getPendingSyncCount().then((count) => {
+    void getPendingSyncCount(userId).then((count) => {
       if (!active) return;
       setPendingCount(count);
       if (count > 0 && navigator.onLine) {
         setSyncing(true);
-        void syncPendingWorkouts()
+        void syncPendingWorkouts(userId)
           .then((result) => {
             if (active) setPendingCount(result.remaining);
           })
@@ -44,7 +44,7 @@ export function useOfflineSync(enabled: boolean) {
     };
     const handleOffline = () => {
       setOnline(false);
-      void getPendingSyncCount().then((count) => {
+      void getPendingSyncCount(userId).then((count) => {
         if (active) setPendingCount(count);
       });
     };
@@ -56,7 +56,7 @@ export function useOfflineSync(enabled: boolean) {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [enabled, runSync]);
+  }, [userId, runSync]);
 
-  return { online, syncing, pendingCount, triggerSync: runSync };
+  return { online, syncing, pendingCount: userId ? pendingCount : 0, triggerSync: runSync };
 }

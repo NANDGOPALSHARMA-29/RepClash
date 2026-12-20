@@ -16,6 +16,7 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { StatTile } from '../components/ui/StatTile';
+import { useAuth } from '../context/AuthContext';
 import { markWorkoutSynced, saveLocalWorkout } from '../db/indexedDB';
 import { api, getApiErrorMessage } from '../lib/api';
 import { formatDuration, formatRpm, formatSessionDate } from '../lib/format';
@@ -32,6 +33,7 @@ interface DraftSession {
 type SaveState = 'unsaved' | 'saving' | 'synced' | 'pending';
 
 export function WorkoutSummaryPage() {
+  const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const draft = (location.state as { draftSession?: DraftSession } | null)?.draftSession;
@@ -66,6 +68,7 @@ export function WorkoutSummaryPage() {
 
     const localRecord: WorkoutSession = {
       id: draft.clientSessionId,
+      userId: user?.id,
       clientSessionId: draft.clientSessionId,
       reps: draft.reps,
       duration: draft.duration,

@@ -8,7 +8,7 @@ import { useOfflineSync } from '../hooks/useOfflineSync';
 
 export function ProfilePage() {
   const { user, logout } = useAuth();
-  const { online, syncing, pendingCount, triggerSync } = useOfflineSync(Boolean(user));
+  const { online, syncing, pendingCount, triggerSync } = useOfflineSync(user?.id);
   const navigate = useNavigate();
 
   async function handleLogout() {

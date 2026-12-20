@@ -3,25 +3,29 @@ import { api } from './api';
 
 let syncInFlight: Promise<{ synced: number; remaining: number }> | null = null;
 
-export async function getPendingSyncCount(): Promise<number> {
+export async function getPendingSyncCount(userId: string): Promise<number> {
+  if (!userId) return 0;
   try {
-    const pending = await listPendingWorkouts();
+    const pending = await listPendingWorkouts(userId);
     return pending.length;
   } catch {
     return 0;
   }
 }
 
-export async function syncPendingWorkouts(): Promise<{ synced: number; remaining: number }> {
+export async function syncPendingWorkouts(
+  userId: string,
+): Promise<{ synced: number; remaining: number }> {
+  if (!userId) return { synced: 0, remaining: 0 };
   if (syncInFlight) return syncInFlight;
 
   syncInFlight = (async () => {
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      const remaining = await getPendingSyncCount();
+      const remaining = await getPendingSyncCount(userId);
       return { synced: 0, remaining };
     }
 
-    const pending = await listPendingWorkouts().catch(() => []);
+    const pending = await listPendingWorkouts(userId).catch(() => []);
     if (pending.length === 0) {
       return { synced: 0, remaining: 0 };
     }

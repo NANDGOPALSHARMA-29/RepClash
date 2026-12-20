@@ -48,15 +48,18 @@ export async function markWorkoutSynced(
   });
 }
 
-export async function listLocalWorkouts(): Promise<WorkoutSession[]> {
+export async function listLocalWorkouts(userId: string): Promise<WorkoutSession[]> {
+  if (!userId) return [];
   const db = await getDB();
   const all = await db.getAllFromIndex('workouts', 'by-completed-at');
-  return all.reverse();
+  return all.filter((w) => w.userId === userId).reverse();
 }
 
-export async function listPendingWorkouts(): Promise<WorkoutSession[]> {
+export async function listPendingWorkouts(userId: string): Promise<WorkoutSession[]> {
+  if (!userId) return [];
   const db = await getDB();
-  return db.getAllFromIndex('workouts', 'by-sync-status', 'pending');
+  const all = await db.getAllFromIndex('workouts', 'by-sync-status', 'pending');
+  return all.filter((w) => w.userId === userId);
 }
 
 export async function deleteLocalWorkout(clientSessionId: string): Promise<void> {
