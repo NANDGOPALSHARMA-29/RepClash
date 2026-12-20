@@ -7,6 +7,7 @@ import mongoose from 'mongoose';
 import { env } from './config/env';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { authRouter } from './routes/authRoutes';
+import { workoutRouter } from './routes/workoutRoutes';
 
 export function createApp() {
   const app = express();
@@ -49,6 +50,7 @@ export function createApp() {
   });
 
   app.use('/api/auth', authRouter);
+  app.use('/api/workouts', workoutRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

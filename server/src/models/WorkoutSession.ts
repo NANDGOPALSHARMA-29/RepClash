@@ -1,0 +1,72 @@
+import { Schema, model, type Document, type Types } from 'mongoose';
+
+export interface WorkoutSessionDocument extends Document<Types.ObjectId> {
+  userId: Types.ObjectId;
+  clientSessionId: string;
+  reps: number;
+  duration: number; // seconds
+  startedAt: Date;
+  completedAt: Date;
+  createdAt: Date;
+}
+
+const workoutSessionSchema = new Schema<WorkoutSessionDocument>(
+  {
+    userId: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      index: true,
+    },
+    clientSessionId: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 128,
+    },
+    reps: {
+      type: Number,
+      required: true,
+      min: 0,
+      max: 100000,
+    },
+    duration: {
+      type: Number,
+      required: true,
+      min: 0,
+      max: 86400,
+    },
+    startedAt: {
+      type: Date,
+      required: true,
+    },
+    completedAt: {
+      type: Date,
+      required: true,
+      index: true,
+    },
+  },
+  {
+    timestamps: { createdAt: true, updatedAt: false },
+  },
+);
+
+// Prevent duplicate uploads of the same client-generated session per user.
+workoutSessionSchema.index({ userId: 1, clientSessionId: 1 }, { unique: true });
+
+export const WorkoutSession = model<WorkoutSessionDocument>(
+  'WorkoutSession',
+  workoutSessionSchema,
+);
+
+export function toWorkoutDTO(doc: WorkoutSessionDocument) {
+  return {
+    id: doc._id.toString(),
+    clientSessionId: doc.clientSessionId,
+    reps: doc.reps,
+    duration: doc.duration,
+    startedAt: doc.startedAt.toISOString(),
+    completedAt: doc.completedAt.toISOString(),
+    createdAt: doc.createdAt.toISOString(),
+  };
+}

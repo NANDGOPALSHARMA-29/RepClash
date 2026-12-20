@@ -1,4 +1,5 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   Camera,
@@ -7,14 +8,17 @@ import {
   Pause,
   Play,
   RefreshCw,
-  RotateCcw,
+  Square,
 } from 'lucide-react';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { usePoseCamera } from '../hooks/usePoseCamera';
+import { formatDuration } from '../lib/format';
 import { PUSHUP_MESSAGES } from '../lib/pushUpConfig';
 import { PushUpDetector, type PushUpSnapshot } from '../lib/pushUpDetector';
 import type { LandmarksFrameHandler } from '../types/pose';
+
+type WorkoutRunState = 'idle' | 'active' | 'paused';
 
 const INITIAL_PUSHUP_SNAPSHOT: PushUpSnapshot = {
   reps: 0,
@@ -30,15 +34,33 @@ const INITIAL_PUSHUP_SNAPSHOT: PushUpSnapshot = {
   message: PUSHUP_MESSAGES.positionBody,
 };
 
+function createClientSessionId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `sess-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export function WorkoutPage() {
+  const navigate = useNavigate();
   const detectorRef = useRef<PushUpDetector | null>(null);
   const countingActiveRef = useRef(false);
   const lastUiUpdateRef = useRef(0);
   const lastRepsRef = useRef(0);
   const lastStateRef = useRef<PushUpSnapshot['state']>('WAITING_FOR_UP');
+  const startedAtRef = useRef<string | null>(null);
 
-  const [countingActive, setCountingActive] = useState(false);
+  const [runState, setRunState] = useState<WorkoutRunState>('idle');
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [pushUp, setPushUp] = useState<PushUpSnapshot>(INITIAL_PUSHUP_SNAPSHOT);
+
+  useEffect(() => {
+    if (runState !== 'active') return;
+    const id = window.setInterval(() => {
+      setElapsedSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [runState]);
 
   const handleLandmarks = useCallback<LandmarksFrameHandler>((landmarks, timestampMs, vis) => {
     if (!countingActiveRef.current) return;
@@ -46,7 +68,6 @@ export function WorkoutPage() {
       detectorRef.current = new PushUpDetector();
     }
 
-    // Enforce side-view only before running detection.
     if (!vis.readyForTracking) {
       if (timestampMs - lastUiUpdateRef.current >= 160) {
         lastUiUpdateRef.current = timestampMs;
@@ -84,33 +105,52 @@ export function WorkoutPage() {
     switchCamera,
   } = usePoseCamera({ onLandmarks: handleLandmarks });
 
-  const isActive = status === 'ready' || status === 'loading-model' || status === 'requesting';
+  const isCameraActive = status === 'ready' || status === 'loading-model' || status === 'requesting';
 
-  const handleStartCounting = () => {
+  const handleStartOrResume = () => {
     if (!detectorRef.current) {
       detectorRef.current = new PushUpDetector();
     }
+    if (!startedAtRef.current) {
+      startedAtRef.current = new Date().toISOString();
+    }
     countingActiveRef.current = true;
-    setCountingActive(true);
+    setRunState('active');
     setPushUp((prev) => ({ ...prev, message: PUSHUP_MESSAGES.extendArms }));
   };
 
-  const handlePauseCounting = () => {
+  const handlePause = () => {
     countingActiveRef.current = false;
-    setCountingActive(false);
+    setRunState('paused');
     setPushUp((prev) => ({ ...prev, message: 'Paused' }));
   };
 
-  const handleResetCounter = () => {
-    detectorRef.current?.reset();
-    lastRepsRef.current = 0;
-    lastStateRef.current = 'WAITING_FOR_UP';
-    setPushUp(INITIAL_PUSHUP_SNAPSHOT);
+  const handleEndWorkout = () => {
+    countingActiveRef.current = false;
+    const finalReps = detectorRef.current?.getSnapshot().reps ?? pushUp.reps;
+    const completedAt = new Date().toISOString();
+    const startedAt = startedAtRef.current ?? completedAt;
+    const duration = elapsedSeconds;
+
+    stopCamera();
+    setRunState('idle');
+
+    navigate('/workout/summary', {
+      state: {
+        draftSession: {
+          clientSessionId: createClientSessionId(),
+          reps: finalReps,
+          duration,
+          startedAt,
+          completedAt,
+        },
+      },
+    });
   };
 
   const handleStopCamera = () => {
     countingActiveRef.current = false;
-    setCountingActive(false);
+    setRunState('idle');
     stopCamera();
   };
 
@@ -137,17 +177,17 @@ export function WorkoutPage() {
             : 'Side View';
 
   const messageTone =
-    countingActive && pushUp.state === 'REP_COMPLETED'
+    runState === 'active' && pushUp.state === 'REP_COMPLETED'
       ? 'text-lime'
-      : countingActive && pushUp.alignmentStatus === 'invalid'
+      : runState === 'active' && pushUp.alignmentStatus === 'invalid'
         ? 'text-status-danger'
-        : countingActive && pushUp.alignmentStatus === 'warning'
+        : runState === 'active' && pushUp.alignmentStatus === 'warning'
           ? 'text-status-warn'
           : 'text-ink';
 
   return (
     <div className="flex flex-col gap-3 h-[calc(100svh-9.75rem)] lg:h-[calc(100svh-4rem)] min-h-[420px]">
-      {/* Camera Viewport — fills available screen with zero scrolling */}
+      {/* Camera Viewport — zero-scroll full-height container */}
       <div className="relative flex-1 min-h-0 overflow-hidden rounded-2xl border border-line bg-black">
         <video
           ref={videoRef}
@@ -167,32 +207,38 @@ export function WorkoutPage() {
           aria-hidden="true"
         />
 
-        {/* Top HUD: Status + Camera Controls */}
+        {/* Top HUD: Status + Timer + Camera Controls */}
         <div className="absolute top-3 left-3 right-3 z-10 flex items-center justify-between gap-2">
           <span className="rounded-full bg-canvas/85 backdrop-blur-md">
             <Badge tone={statusTone}>{statusLabel}</Badge>
           </span>
 
-          {isActive ? (
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => void switchCamera()}
-                aria-label="Flip camera"
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-canvas/85 border border-line text-ink hover:border-lime cursor-pointer"
-              >
-                <RefreshCw className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={handleStopCamera}
-                aria-label="Stop camera"
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-canvas/85 border border-status-danger/40 text-status-danger cursor-pointer"
-              >
-                <CameraOff className="h-4 w-4" />
-              </button>
-            </div>
-          ) : null}
+          <div className="flex items-center gap-1.5">
+            <span className="rounded-full bg-canvas/85 backdrop-blur-md border border-line px-3 py-1 font-display text-xl font-bold leading-none text-ink tabular-nums">
+              {formatDuration(elapsedSeconds)}
+            </span>
+
+            {isCameraActive ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void switchCamera()}
+                  aria-label="Flip camera"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-canvas/85 border border-line text-ink hover:border-lime cursor-pointer"
+                >
+                  <RefreshCw className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleStopCamera}
+                  aria-label="Stop camera"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-canvas/85 border border-status-danger/40 text-status-danger cursor-pointer"
+                >
+                  <CameraOff className="h-4 w-4" />
+                </button>
+              </>
+            ) : null}
+          </div>
         </div>
 
         {/* Big Rep Counter Overlay */}
@@ -202,7 +248,7 @@ export function WorkoutPage() {
               {pushUp.reps}
             </div>
             <div className="mt-1 inline-block rounded-full bg-canvas/80 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-ink-secondary">
-              {pushUp.state}
+              {runState === 'paused' ? 'PAUSED' : pushUp.state}
             </div>
           </div>
         ) : null}
@@ -246,7 +292,7 @@ export function WorkoutPage() {
         {status === 'ready' ? (
           <div className="absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between gap-2 rounded-xl bg-canvas/85 backdrop-blur-md border border-line px-3 py-2">
             <span className={`text-xs sm:text-sm font-semibold truncate ${messageTone}`}>
-              {countingActive ? pushUp.message : visibility.guidance}
+              {runState === 'active' || runState === 'paused' ? pushUp.message : visibility.guidance}
             </span>
             <span className="text-[11px] font-medium text-ink-muted tabular-nums shrink-0">
               E {pushUp.activeElbowAngle ?? '—'}° · B {pushUp.bodyAlignmentAngle ?? '—'}°
@@ -255,27 +301,49 @@ export function WorkoutPage() {
         ) : null}
       </div>
 
-      {/* Single Compact Action Row */}
+      {/* Compact Action Row: Start/Resume, Pause, End */}
       <div className="grid grid-cols-3 gap-2.5 shrink-0">
-        <Button
-          size="lg"
-          disabled={status !== 'ready' || countingActive}
-          onClick={handleStartCounting}
-        >
-          <Play className="h-4.5 w-4.5" />
-          Start
-        </Button>
+        {runState === 'active' ? (
+          <Button variant="secondary" size="lg" onClick={handlePause}>
+            <Pause className="h-4.5 w-4.5" />
+            Pause
+          </Button>
+        ) : (
+          <Button
+            size="lg"
+            disabled={status !== 'ready'}
+            onClick={handleStartOrResume}
+          >
+            <Play className="h-4.5 w-4.5" />
+            {runState === 'paused' ? 'Resume' : 'Start'}
+          </Button>
+        )}
+
         <Button
           variant="secondary"
           size="lg"
-          disabled={!countingActive}
-          onClick={handlePauseCounting}
+          disabled={runState === 'idle' && pushUp.reps === 0}
+          onClick={handleEndWorkout}
         >
-          <Pause className="h-4.5 w-4.5" />
-          Pause
+          <Square className="h-4 w-4" />
+          End
         </Button>
-        <Button variant="secondary" size="lg" onClick={handleResetCounter}>
-          <RotateCcw className="h-4.5 w-4.5" />
+
+        <Button
+          variant="danger"
+          size="lg"
+          disabled={runState === 'idle' && elapsedSeconds === 0 && pushUp.reps === 0}
+          onClick={() => {
+            countingActiveRef.current = false;
+            detectorRef.current?.reset();
+            lastRepsRef.current = 0;
+            lastStateRef.current = 'WAITING_FOR_UP';
+            startedAtRef.current = null;
+            setRunState('idle');
+            setElapsedSeconds(0);
+            setPushUp(INITIAL_PUSHUP_SNAPSHOT);
+          }}
+        >
           Reset
         </Button>
       </div>

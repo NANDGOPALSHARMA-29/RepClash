@@ -1,11 +1,13 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { Wifi } from 'lucide-react';
+import { CloudUpload, Loader2, Wifi, WifiOff } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useOfflineSync } from '../../hooks/useOfflineSync';
 import { BrandMark } from '../ui/BrandMark';
 import { PRIMARY_NAV_ITEMS } from './navConfig';
 
 export function AppLayout() {
   const { user } = useAuth();
+  const { online, syncing, pendingCount } = useOfflineSync(Boolean(user));
 
   return (
     <div className="min-h-svh flex bg-canvas text-ink">
@@ -45,9 +47,27 @@ export function AppLayout() {
           <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-raised border border-line px-3.5 py-3">
             <div className="min-w-0">
               <p className="text-xs font-medium text-ink truncate">{user?.name ?? 'Athlete'}</p>
-              <p className="text-[11px] text-ink-muted truncate">{user?.email ?? 'Signed out'}</p>
+              <p className="text-[11px] text-ink-muted truncate">
+                {!online
+                  ? pendingCount > 0
+                    ? `Offline · ${pendingCount} pending`
+                    : 'Offline mode'
+                  : syncing
+                    ? 'Syncing workouts…'
+                    : pendingCount > 0
+                      ? `${pendingCount} pending sync`
+                      : user?.email ?? 'Signed out'}
+              </p>
             </div>
-            <Wifi className="h-4 w-4 text-status-ok shrink-0" aria-label="Online" />
+            {!online ? (
+              <WifiOff className="h-4 w-4 text-status-warn shrink-0" aria-label="Offline" />
+            ) : syncing ? (
+              <Loader2 className="h-4 w-4 text-lime animate-spin shrink-0" aria-label="Syncing" />
+            ) : pendingCount > 0 ? (
+              <CloudUpload className="h-4 w-4 text-status-warn shrink-0" aria-label="Pending sync" />
+            ) : (
+              <Wifi className="h-4 w-4 text-status-ok shrink-0" aria-label="Online" />
+            )}
           </div>
         </div>
       </aside>
@@ -60,8 +80,13 @@ export function AppLayout() {
             <BrandMark />
           </Link>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-surface border border-line px-2.5 py-1 text-[11px] font-medium text-ink-secondary">
-            <span className="h-1.5 w-1.5 rounded-full bg-lime" />
-            Demo
+            <span
+              className={[
+                'h-1.5 w-1.5 rounded-full',
+                !online ? 'bg-status-warn' : syncing ? 'bg-lime animate-pulse' : 'bg-status-ok',
+              ].join(' ')}
+            />
+            {!online ? 'Offline' : syncing ? 'Syncing' : pendingCount > 0 ? `${pendingCount} Pending` : 'Synced'}
           </span>
         </header>
 

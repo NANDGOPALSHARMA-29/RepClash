@@ -1,12 +1,14 @@
 import { useNavigate } from 'react-router-dom';
-import { HardDrive, Lock, LogOut, ShieldCheck, User } from 'lucide-react';
+import { HardDrive, Lock, LogOut, RefreshCw, ShieldCheck, User } from 'lucide-react';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { useAuth } from '../context/AuthContext';
+import { useOfflineSync } from '../hooks/useOfflineSync';
 
 export function ProfilePage() {
   const { user, logout } = useAuth();
+  const { online, syncing, pendingCount, triggerSync } = useOfflineSync(Boolean(user));
   const navigate = useNavigate();
 
   async function handleLogout() {
@@ -68,12 +70,26 @@ export function ProfilePage() {
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-surface-raised border border-line text-ink-secondary">
               <HardDrive className="h-4.5 w-4.5" />
             </span>
-            <Badge tone="warn">Phase 9</Badge>
+            <Badge tone={!online ? 'warn' : pendingCount > 0 ? 'warn' : 'ok'}>
+              {!online ? 'Offline' : pendingCount > 0 ? `${pendingCount} pending` : 'Synced'}
+            </Badge>
           </div>
           <h3 className="text-sm font-semibold text-ink pt-1">Offline Sync Queue</h3>
           <p className="text-xs text-ink-secondary leading-relaxed">
-            IndexedDB local storage and automatic cloud retry will be enabled in Phase 9.
+            Workouts are saved immediately in IndexedDB and auto-sync to MongoDB when online.
           </p>
+          {pendingCount > 0 && online ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              className="mt-2"
+              disabled={syncing}
+              onClick={() => void triggerSync()}
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
+              {syncing ? 'Syncing…' : 'Sync now'}
+            </Button>
+          ) : null}
         </Card>
       </div>
 

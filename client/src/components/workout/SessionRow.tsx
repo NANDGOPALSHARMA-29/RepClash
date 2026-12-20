@@ -1,10 +1,11 @@
-import { CheckCircle2, CloudUpload, HardDrive, Timer } from 'lucide-react';
+import { CheckCircle2, CloudUpload, HardDrive, Timer, Trash2 } from 'lucide-react';
 import { formatDuration, formatRpm, formatSessionDate } from '../../lib/format';
 import type { WorkoutSession } from '../../types/workout';
 import { Badge } from '../ui/Badge';
 
 interface SessionRowProps {
   session: WorkoutSession;
+  onDelete?: (session: WorkoutSession) => void;
 }
 
 const syncMeta = {
@@ -13,11 +14,11 @@ const syncMeta = {
   local: { label: 'Local', tone: 'neutral' as const, Icon: HardDrive },
 };
 
-export function SessionRow({ session }: SessionRowProps) {
+export function SessionRow({ session, onDelete }: SessionRowProps) {
   const { label, tone, Icon } = syncMeta[session.syncStatus];
 
   return (
-    <div className="flex items-center justify-between gap-4 py-3.5 px-4 sm:px-5 hover:bg-surface-raised/60 transition-colors">
+    <div className="flex items-center justify-between gap-3 py-3.5 px-4 sm:px-5 hover:bg-surface-raised/60 transition-colors">
       <div className="flex items-center gap-3.5 min-w-0">
         <div className="flex h-11 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-surface-raised border border-line">
           <span className="font-display text-2xl font-bold leading-none text-lime tabular-nums">
@@ -40,10 +41,22 @@ export function SessionRow({ session }: SessionRowProps) {
         </div>
       </div>
 
-      <Badge tone={tone} className="shrink-0">
-        <Icon className="h-3 w-3" />
-        <span className="hidden sm:inline">{label}</span>
-      </Badge>
+      <div className="flex items-center gap-2 shrink-0">
+        <Badge tone={tone}>
+          <Icon className="h-3 w-3" />
+          <span className="hidden sm:inline">{label}</span>
+        </Badge>
+        {onDelete ? (
+          <button
+            type="button"
+            onClick={() => onDelete(session)}
+            aria-label="Delete workout session"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:text-status-danger hover:bg-status-danger/10 transition-colors cursor-pointer"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }
