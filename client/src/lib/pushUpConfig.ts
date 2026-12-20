@@ -1,27 +1,31 @@
 /**
  * Centralized initial calibration thresholds for REP-CLASH push-up detection.
- * These are starting calibration values and can be tuned through real-device testing.
+ * Prioritizes reliable repetition counting with basic anti-standing protection.
  */
 export interface PushUpConfig {
-  /** Minimum elbow angle (degrees) considered a locked-out UP position. */
+  /** Minimum elbow angle (degrees) considered an UP position. */
   upAngleMin: number;
-  /** Maximum elbow angle (degrees) considered a valid bottom DOWN position. */
+  /** Maximum elbow angle (degrees) considered a valid DOWN position. */
   downAngleMax: number;
-  /** Hysteresis exit angle (degrees) below UP before showing descent coaching. */
+  /** Hysteresis exit angle (degrees) below UP before prompting descent. */
   upHysteresisExit: number;
-  /** Hysteresis exit angle (degrees) above DOWN before tracking return ascent. */
+  /** Hysteresis exit angle (degrees) above DOWN before prompting ascent. */
   downHysteresisExit: number;
-  /** Minimum shoulder–hip–ankle angle (degrees) considered straight body alignment. */
+  /** Flexible max angle (degrees) from horizontal to reject vertical standing (~60–90°). */
+  maxBodyHorizontalAngle: number;
+  /** Minimum shoulder–hip–ankle angle (degrees) for a reasonably straight body line (145–180°). */
   bodyAlignmentMin: number;
-  /** Lower bound (degrees) for the body alignment warning zone (150–160°). */
-  bodyAlignmentWarnMin: number;
-  /** Minimum required landmark visibility (0–1) for shoulder, elbow, wrist, hip, and ankle. */
+  /** Maximum shoulder–hip–ankle angle (degrees). */
+  bodyAlignmentMax: number;
+  /** Minimum required visibility (0–1) for the more reliable side's shoulder, elbow, wrist, hip & ankle. */
   minLandmarkVisibility: number;
   /** Lower threshold (0–1) used strictly for rendering faded skeleton lines. */
   drawMinVisibility: number;
+  /** Duration (ms) a valid plank must be held continuously before arming the counter. */
+  plankStableMs: number;
   /** Exponential Moving Average factor (0–1) applied to landmark-derived angles. */
   emaAlpha: number;
-  /** Number of consecutive valid frames required for a state transition (3–5 recommended). */
+  /** Consecutive valid frames required for state transitions. */
   confirmFrames: number;
   /** Minimum cooldown (ms) between consecutive counted reps to prevent duplicates. */
   repCooldownMs: number;
@@ -30,24 +34,27 @@ export interface PushUpConfig {
 }
 
 export const PUSHUP_CONFIG: PushUpConfig = {
-  upAngleMin: 155,
-  downAngleMax: 95,
-  upHysteresisExit: 148,
-  downHysteresisExit: 103,
-  bodyAlignmentMin: 160,
-  bodyAlignmentWarnMin: 150,
-  minLandmarkVisibility: 0.7,
+  upAngleMin: 150,
+  downAngleMax: 100,
+  upHysteresisExit: 142,
+  downHysteresisExit: 108,
+  maxBodyHorizontalAngle: 45,
+  bodyAlignmentMin: 145,
+  bodyAlignmentMax: 180,
+  minLandmarkVisibility: 0.5,
   drawMinVisibility: 0.25,
-  emaAlpha: 0.45,
+  plankStableMs: 300,
+  emaAlpha: 0.55,
   confirmFrames: 2,
-  repCooldownMs: 0,
+  repCooldownMs: 250,
   recommendedCameraAngle: 'side view (~90°)',
 };
 
 export const PUSHUP_MESSAGES = {
-  positionBody: 'Position your body inside the frame',
+  positionBody: 'Stand down: push-up position required',
+  keepHorizontal: 'Keep your body horizontal',
+  straightenHips: 'Straighten your hips',
   extendArms: 'Extend your arms',
   moveFurtherDown: 'Move further down',
-  keepBodyStraight: 'Keep your body straight',
   repCompleted: 'Push-up completed!',
 } as const;

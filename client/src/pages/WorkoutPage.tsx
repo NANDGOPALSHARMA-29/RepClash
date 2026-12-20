@@ -14,7 +14,7 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { usePoseCamera } from '../hooks/usePoseCamera';
 import { formatDuration } from '../lib/format';
-import { PUSHUP_MESSAGES } from '../lib/pushUpConfig';
+import { PUSHUP_CONFIG, PUSHUP_MESSAGES } from '../lib/pushUpConfig';
 import { PushUpDetector, type PushUpSnapshot } from '../lib/pushUpDetector';
 import type { LandmarksFrameHandler } from '../types/pose';
 
@@ -22,15 +22,16 @@ type WorkoutRunState = 'idle' | 'active' | 'paused';
 
 const INITIAL_PUSHUP_SNAPSHOT: PushUpSnapshot = {
   reps: 0,
-  state: 'WAITING_FOR_UP',
-  leftElbowAngle: null,
-  rightElbowAngle: null,
-  activeElbowAngle: null,
-  activeArm: 'none',
+  state: 'WAITING_FOR_PLANK',
+  postureValid: false,
+  postureArmed: false,
+  bodyAngle: null,
   bodyAlignmentAngle: null,
-  alignmentStatus: 'unknown',
+  elbowAngle: null,
+  activeArm: 'none',
+  visibilityStatus: 'missing',
   landmarkVisibility: 0,
-  rejectionReason: null,
+  rejectionReason: PUSHUP_MESSAGES.positionBody,
   message: PUSHUP_MESSAGES.positionBody,
 };
 
@@ -47,7 +48,7 @@ export function WorkoutPage() {
   const countingActiveRef = useRef(false);
   const lastUiUpdateRef = useRef(0);
   const lastRepsRef = useRef(0);
-  const lastStateRef = useRef<PushUpSnapshot['state']>('WAITING_FOR_UP');
+  const lastStateRef = useRef<PushUpSnapshot['state']>('WAITING_FOR_PLANK');
   const startedAtRef = useRef<string | null>(null);
 
   const [runState, setRunState] = useState<WorkoutRunState>('idle');
@@ -62,30 +63,18 @@ export function WorkoutPage() {
     return () => window.clearInterval(id);
   }, [runState]);
 
-  const handleLandmarks = useCallback<LandmarksFrameHandler>((landmarks, timestampMs, vis) => {
+  const handleLandmarks = useCallback<LandmarksFrameHandler>((landmarks, timestampMs) => {
     if (!countingActiveRef.current) return;
     if (!detectorRef.current) {
       detectorRef.current = new PushUpDetector();
     }
 
-    if (!vis.readyForTracking) {
-      if (timestampMs - lastUiUpdateRef.current >= 160) {
-        lastUiUpdateRef.current = timestampMs;
-        setPushUp((prev) => ({
-          ...prev,
-          activeArm: 'none',
-          rejectionReason: vis.guidance,
-          message: vis.guidance,
-        }));
-      }
-      return;
-    }
-
+    // Always route through PushUpDetector so posture gate runs on every frame.
     const snap = detectorRef.current.update(landmarks, timestampMs);
     const keyChanged =
       snap.reps !== lastRepsRef.current || snap.state !== lastStateRef.current;
 
-    if (keyChanged || timestampMs - lastUiUpdateRef.current >= 160) {
+    if (keyChanged || timestampMs - lastUiUpdateRef.current >= 140) {
       lastUiUpdateRef.current = timestampMs;
       lastRepsRef.current = snap.reps;
       lastStateRef.current = snap.state;
@@ -116,7 +105,7 @@ export function WorkoutPage() {
     }
     countingActiveRef.current = true;
     setRunState('active');
-    setPushUp((prev) => ({ ...prev, message: PUSHUP_MESSAGES.extendArms }));
+    setPushUp((prev) => ({ ...prev, message: PUSHUP_MESSAGES.positionBody }));
   };
 
   const handlePause = () => {
@@ -157,11 +146,17 @@ export function WorkoutPage() {
   const statusTone =
     status === 'error'
       ? 'danger'
-      : status === 'ready' && visibility.readyForTracking
-        ? 'ok'
-        : status === 'idle'
-          ? 'neutral'
-          : 'warn';
+      : runState === 'active'
+        ? pushUp.postureArmed
+          ? 'ok'
+          : pushUp.postureValid
+            ? 'lime'
+            : 'danger'
+        : status === 'ready' && visibility.readyForTracking
+          ? 'ok'
+          : status === 'idle'
+            ? 'neutral'
+            : 'warn';
 
   const statusLabel =
     status === 'requesting'
@@ -170,24 +165,36 @@ export function WorkoutPage() {
         ? 'Loading AI…'
         : status === 'error'
           ? 'Error'
-          : status === 'ready'
-            ? visibility.readyForTracking
-              ? 'Side Locked'
-              : visibility.guidance
-            : 'Side View';
+          : runState === 'active'
+            ? pushUp.postureArmed
+              ? 'Plank Armed'
+              : pushUp.postureValid
+                ? 'Hold Plank…'
+                : 'Invalid Posture'
+            : status === 'ready'
+              ? visibility.readyForTracking
+                ? 'Side Locked'
+                : 'Side View'
+              : 'Side View';
 
   const messageTone =
-    runState === 'active' && pushUp.state === 'REP_COMPLETED'
+    runState === 'active' && pushUp.state === 'COMPLETED_UP'
       ? 'text-lime'
-      : runState === 'active' && pushUp.alignmentStatus === 'invalid'
+      : runState === 'active' && !pushUp.postureValid
         ? 'text-status-danger'
-        : runState === 'active' && pushUp.alignmentStatus === 'warning'
+        : runState === 'active' && !pushUp.postureArmed
           ? 'text-status-warn'
           : 'text-ink';
 
+  const postureLabel = pushUp.postureArmed
+    ? 'ARMED'
+    : pushUp.postureValid
+      ? 'HOLDING'
+      : 'INVALID';
+
   return (
-    <div className="flex flex-col gap-3 h-[calc(100svh-9.75rem)] lg:h-[calc(100svh-4rem)] min-h-[420px]">
-      {/* Camera Viewport — zero-scroll full-height container */}
+    <div className="flex flex-col gap-2.5 h-[calc(100svh-9.75rem)] lg:h-[calc(100svh-4rem)] min-h-[460px]">
+      {/* Camera Viewport */}
       <div className="relative flex-1 min-h-0 overflow-hidden rounded-2xl border border-line bg-black">
         <video
           ref={videoRef}
@@ -207,7 +214,7 @@ export function WorkoutPage() {
           aria-hidden="true"
         />
 
-        {/* Top HUD: Status + Timer + Camera Controls */}
+        {/* Top HUD */}
         <div className="absolute top-3 left-3 right-3 z-10 flex items-center justify-between gap-2">
           <span className="rounded-full bg-canvas/85 backdrop-blur-md">
             <Badge tone={statusTone}>{statusLabel}</Badge>
@@ -288,20 +295,97 @@ export function WorkoutPage() {
           </div>
         ) : null}
 
-        {/* Bottom Coaching + Minimal Angle Line */}
+        {/* Bottom Coaching Message */}
         {status === 'ready' ? (
-          <div className="absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between gap-2 rounded-xl bg-canvas/85 backdrop-blur-md border border-line px-3 py-2">
-            <span className={`text-xs sm:text-sm font-semibold truncate ${messageTone}`}>
+          <div className="absolute bottom-2.5 left-2.5 right-2.5 z-10 rounded-xl bg-canvas/85 backdrop-blur-md border border-line px-3 py-1.5 text-center">
+            <span className={`text-xs sm:text-sm font-semibold truncate block ${messageTone}`}>
               {runState === 'active' || runState === 'paused' ? pushUp.message : visibility.guidance}
-            </span>
-            <span className="text-[11px] font-medium text-ink-muted tabular-nums shrink-0">
-              E {pushUp.activeElbowAngle ?? '—'}° · B {pushUp.bodyAlignmentAngle ?? '—'}°
             </span>
           </div>
         ) : null}
       </div>
 
-      {/* Compact Action Row: Start/Resume, Pause, End */}
+      {/* Compact Live Debug Panel (zero-scroll) */}
+      <div className="shrink-0 rounded-xl border border-line bg-surface px-3 py-2 text-[11px] space-y-1.5">
+        <div className="grid grid-cols-5 gap-1.5 text-center">
+          <div>
+            <span className="block text-[9px] uppercase tracking-wider text-ink-muted">Orient</span>
+            <span
+              className={[
+                'font-semibold tabular-nums',
+                pushUp.bodyAngle !== null && pushUp.bodyAngle <= PUSHUP_CONFIG.maxBodyHorizontalAngle
+                  ? 'text-status-ok'
+                  : 'text-ink',
+              ].join(' ')}
+            >
+              {pushUp.bodyAngle !== null ? `${pushUp.bodyAngle}°` : '—'}
+            </span>
+          </div>
+          <div>
+            <span className="block text-[9px] uppercase tracking-wider text-ink-muted">Align</span>
+            <span
+              className={[
+                'font-semibold tabular-nums',
+                pushUp.bodyAlignmentAngle !== null &&
+                pushUp.bodyAlignmentAngle >= PUSHUP_CONFIG.bodyAlignmentMin
+                  ? 'text-status-ok'
+                  : 'text-ink',
+              ].join(' ')}
+            >
+              {pushUp.bodyAlignmentAngle !== null ? `${pushUp.bodyAlignmentAngle}°` : '—'}
+            </span>
+          </div>
+          <div>
+            <span className="block text-[9px] uppercase tracking-wider text-ink-muted">Elbow</span>
+            <span className="font-semibold tabular-nums text-lime">
+              {pushUp.elbowAngle !== null ? `${pushUp.elbowAngle}°` : '—'}
+            </span>
+          </div>
+          <div>
+            <span className="block text-[9px] uppercase tracking-wider text-ink-muted">Vis</span>
+            <span
+              className={[
+                'font-semibold tabular-nums',
+                pushUp.landmarkVisibility >= PUSHUP_CONFIG.minLandmarkVisibility
+                  ? 'text-status-ok'
+                  : 'text-status-warn',
+              ].join(' ')}
+            >
+              {Math.round(pushUp.landmarkVisibility * 100)}%
+            </span>
+          </div>
+          <div>
+            <span className="block text-[9px] uppercase tracking-wider text-ink-muted">Posture</span>
+            <span
+              className={[
+                'font-semibold',
+                pushUp.postureArmed
+                  ? 'text-status-ok'
+                  : pushUp.postureValid
+                    ? 'text-lime'
+                    : 'text-status-danger',
+              ].join(' ')}
+            >
+              {postureLabel}
+            </span>
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-2 border-t border-line pt-1">
+          <span className="text-[10px] uppercase tracking-wider text-ink-muted shrink-0">
+            {pushUp.state}
+          </span>
+          <span
+            className={[
+              'truncate text-right font-medium',
+              pushUp.rejectionReason ? 'text-status-danger' : 'text-status-ok',
+            ].join(' ')}
+          >
+            {pushUp.rejectionReason ?? 'Valid posture'}
+          </span>
+        </div>
+      </div>
+
+      {/* Compact Action Row: Start/Resume, End, Reset */}
       <div className="grid grid-cols-3 gap-2.5 shrink-0">
         {runState === 'active' ? (
           <Button variant="secondary" size="lg" onClick={handlePause}>
@@ -309,11 +393,7 @@ export function WorkoutPage() {
             Pause
           </Button>
         ) : (
-          <Button
-            size="lg"
-            disabled={status !== 'ready'}
-            onClick={handleStartOrResume}
-          >
+          <Button size="lg" disabled={status !== 'ready'} onClick={handleStartOrResume}>
             <Play className="h-4.5 w-4.5" />
             {runState === 'paused' ? 'Resume' : 'Start'}
           </Button>
@@ -337,7 +417,7 @@ export function WorkoutPage() {
             countingActiveRef.current = false;
             detectorRef.current?.reset();
             lastRepsRef.current = 0;
-            lastStateRef.current = 'WAITING_FOR_UP';
+            lastStateRef.current = 'WAITING_FOR_PLANK';
             startedAtRef.current = null;
             setRunState('idle');
             setElapsedSeconds(0);
