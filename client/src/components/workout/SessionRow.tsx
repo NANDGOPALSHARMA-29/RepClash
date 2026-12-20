@@ -1,0 +1,49 @@
+import { CheckCircle2, CloudUpload, HardDrive, Timer } from 'lucide-react';
+import { formatDuration, formatRpm, formatSessionDate } from '../../lib/format';
+import type { WorkoutSession } from '../../types/workout';
+import { Badge } from '../ui/Badge';
+
+interface SessionRowProps {
+  session: WorkoutSession;
+}
+
+const syncMeta = {
+  synced: { label: 'Synced', tone: 'ok' as const, Icon: CheckCircle2 },
+  pending: { label: 'Pending', tone: 'warn' as const, Icon: CloudUpload },
+  local: { label: 'Local', tone: 'neutral' as const, Icon: HardDrive },
+};
+
+export function SessionRow({ session }: SessionRowProps) {
+  const { label, tone, Icon } = syncMeta[session.syncStatus];
+
+  return (
+    <div className="flex items-center justify-between gap-4 py-3.5 px-4 sm:px-5 hover:bg-surface-raised/60 transition-colors">
+      <div className="flex items-center gap-3.5 min-w-0">
+        <div className="flex h-11 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-surface-raised border border-line">
+          <span className="font-display text-2xl font-bold leading-none text-lime tabular-nums">
+            {session.reps}
+          </span>
+          <span className="text-[9px] uppercase tracking-wider text-ink-muted mt-0.5">reps</span>
+        </div>
+
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-ink truncate">
+            {formatSessionDate(session.completedAt)}
+          </p>
+          <div className="mt-0.5 flex items-center gap-3 text-xs text-ink-muted tabular-nums">
+            <span className="inline-flex items-center gap-1">
+              <Timer className="h-3.5 w-3.5" />
+              {formatDuration(session.duration)}
+            </span>
+            <span>{formatRpm(session.reps, session.duration)} reps/min</span>
+          </div>
+        </div>
+      </div>
+
+      <Badge tone={tone} className="shrink-0">
+        <Icon className="h-3 w-3" />
+        <span className="hidden sm:inline">{label}</span>
+      </Badge>
+    </div>
+  );
+}

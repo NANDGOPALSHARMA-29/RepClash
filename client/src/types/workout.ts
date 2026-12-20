@@ -1,0 +1,27 @@
+export type SyncStatus = 'synced' | 'pending' | 'local';
+
+export interface WorkoutSession {
+  id: string;
+  clientSessionId: string;
+  reps: number;
+  duration: number; // seconds
+  startedAt: string; // ISO string
+  completedAt: string; // ISO string
+  syncStatus: SyncStatus;
+}
+
+export interface DailyActivity {
+  date: string; // YYYY-MM-DD
+  label: string; // Mon, Tue, ...
+  reps: number;
+  sessions: number;
+}
+
+export interface DashboardStats {
+  todayReps: number;
+  todaySessions: number;
+  lifetimeReps: number;
+  currentStreak: number;
+  weeklyActivity: DailyActivity[];
+  dailyGoal: number;
+}
