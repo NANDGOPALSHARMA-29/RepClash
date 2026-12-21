@@ -1,28 +1,20 @@
-import { useState, useEffect } from 'react';
+import { INDIA_ZONE } from '../lib/indiaTime';
+import { useWorkouts } from '../hooks/useWorkouts';
+import { sessionRewards, type RecordSet, REP_XP } from '../lib/playerProgress';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import {
-  ArrowLeft,
-  Calendar,
-  CheckCircle2,
-  CloudUpload,
-  Gauge,
-  Loader2,
-  RotateCcw,
-  Save,
-  Timer,
-  Trophy,
-} from 'lucide-react';
+import { ArrowLeft, Calendar, Gauge, Loader2, RotateCcw, Save, Timer, Trophy } from 'lucide-react';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { StatTile } from '../components/ui/StatTile';
 import { useAuth } from '../context/AuthContext';
-import { markWorkoutSynced, saveLocalWorkout, listLocalWorkouts } from '../db/indexedDB';
+import { markWorkoutSynced, saveLocalWorkout } from '../db/indexedDB';
 import { api, getApiErrorMessage } from '../lib/api';
 import { formatDuration, formatRpm } from '../lib/format';
-import type { WorkoutSession } from '../types/workout';
+import type { WorkoutSession, WorkoutEvidence } from '../types/workout';
 
-interface DraftSession {
+interface DraftSession extends WorkoutEvidence {
   clientSessionId: string;
   reps: number;
   duration: number;
@@ -30,33 +22,23 @@ interface DraftSession {
   completedAt: string;
 }
 
-type SaveState = 'unsaved' | 'saving' | 'synced' | 'pending';
-
 export function WorkoutSummaryPage() {
   const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const history = useWorkouts();
+  const ghost: RecordSet | undefined = location.state?.ghost;
   const draft = (location.state as { draftSession?: DraftSession } | null)?.draftSession;
 
-  const [saveState, setSaveState] = useState<SaveState>('unsaved');
+  const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
-
+  const mounted = useRef(false);
   useEffect(() => {
-    if (!draft || !user || saveState !== 'pending') return;
-    const check = async () => {
-      const records = await listLocalWorkouts(user.id).catch(() => []);
-      if (
-        records.some(
-          (r) => r.clientSessionId === draft.clientSessionId && r.syncStatus === 'synced',
-        )
-      ) {
-        setSaveState('synced');
-        setFeedback('Workout synced.');
-      }
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
     };
-    window.addEventListener('workouts-synced', check);
-    return () => window.removeEventListener('workouts-synced', check);
-  }, [draft, user, saveState]);
+  }, []);
   if (!draft) {
     return (
       <div className="max-w-md mx-auto py-12 text-center space-y-5">
@@ -76,20 +58,20 @@ export function WorkoutSummaryPage() {
     );
   }
 
-  async function handleSaveSession() {
-    if (!draft || saveState === 'saving' || saveState === 'synced') return;
+  const reward =
+    !history.loading && !history.sessions.some((s) => s.clientSessionId === draft.clientSessionId)
+      ? sessionRewards(history.stats, draft)
+      : undefined;
 
-    setSaveState('saving');
+  async function handleSaveSession() {
+    if (!draft || saving) return;
+    setSaving(true);
     setFeedback(null);
 
     const localRecord: WorkoutSession = {
       id: draft.clientSessionId,
       userId: user?.id,
-      clientSessionId: draft.clientSessionId,
-      reps: draft.reps,
-      duration: draft.duration,
-      startedAt: draft.startedAt,
-      completedAt: draft.completedAt,
+      ...draft,
       syncStatus: 'pending',
     };
 
@@ -103,39 +85,38 @@ export function WorkoutSummaryPage() {
     }
 
     try {
-      const { data } = await api.post<{ workout: { id: string } }>('/workouts', {
-        clientSessionId: draft.clientSessionId,
-        reps: draft.reps,
-        duration: draft.duration,
-        startedAt: draft.startedAt,
-        completedAt: draft.completedAt,
-      });
-      await markWorkoutSynced(draft.clientSessionId, data.workout.id).catch(() => {});
-      setSaveState('synced');
-      setFeedback('Workout synced.');
+      if (navigator.onLine || !stored) {
+        const { data } = await api.post<{ workout: { id: string } }>('/workouts', draft, {
+          timeout: 8000,
+        });
+        await markWorkoutSynced(draft.clientSessionId, data.workout.id).catch(() => {});
+      }
     } catch (err) {
-      if (stored) {
-        setSaveState('pending');
-        setFeedback(
-          navigator.onLine
-            ? 'Saved on this device. Sync failed. Retry when connected.'
-            : 'Saved on this device. Your workout will sync when you reconnect.',
-        );
-      } else {
-        setSaveState('unsaved');
+      if (!stored) {
+        setSaving(false);
         setFeedback(
           'Workout not saved. Allow device storage or reconnect and retry. ' +
             getApiErrorMessage(err),
         );
+        return;
       }
-    } finally {
-      window.dispatchEvent(new Event('workout-saved'));
     }
+    window.dispatchEvent(new Event('workout-saved'));
+    if (mounted.current) navigate('/dashboard', { replace: true });
   }
 
   const completed = new Date(draft.completedAt);
-  const datePart = completed.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  const timePart = completed.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  const datePart = completed.toLocaleDateString('en-IN', {
+    timeZone: INDIA_ZONE,
+    month: 'short',
+    day: 'numeric',
+  });
+  const timePart = completed.toLocaleTimeString('en-IN', {
+    timeZone: INDIA_ZONE,
+    hour12: true,
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 
   return (
     <div className="max-w-2xl mx-auto space-y-5">
@@ -147,21 +128,8 @@ export function WorkoutSummaryPage() {
           <ArrowLeft className="h-4 w-4" />
           Dashboard
         </Link>
-        {saveState === 'synced' ? (
-          <Badge tone="ok">
-            <CheckCircle2 className="h-3 w-3" />
-            Synced
-          </Badge>
-        ) : saveState === 'pending' ? (
-          <Badge tone="warn">
-            <CloudUpload className="h-3 w-3" />
-            Saved Locally
-          </Badge>
-        ) : (
-          <Badge tone="lime">Ready to Save</Badge>
-        )}
+        <Badge tone="lime">{saving ? 'Saving…' : 'Ready to Save'}</Badge>
       </div>
-
       <Card highlight padding="lg" className="text-center">
         <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-lime-dim border border-lime-border text-lime mb-3">
           <Trophy className="h-6 w-6" />
@@ -186,49 +154,62 @@ export function WorkoutSummaryPage() {
           sublabel="Reps per minute"
           icon={Gauge}
         />
-        <StatTile label="Completed" value={datePart} sublabel={timePart} icon={Calendar} />
+        <StatTile label="Completed" value={datePart} sublabel={timePart + ' IST'} icon={Calendar} />
       </div>
 
-      {feedback ? (
-        <div
-          role="status"
-          className={[
-            'rounded-xl border px-4 py-2.5 text-sm text-center',
-            saveState === 'synced'
-              ? 'border-status-ok/30 bg-status-ok/10 text-status-ok'
-              : 'border-status-warn/30 bg-status-warn/10 text-status-warn',
-          ].join(' ')}
-        >
+      {ghost && (
+        <Card className="text-center">
+          <h2 className="sport text-3xl">
+            {draft.duration < ghost.duration
+              ? 'Race ended early'
+              : draft.reps > ghost.reps
+                ? 'Ghost beaten!'
+                : draft.reps === ghost.reps
+                  ? 'Dead heat'
+                  : 'Ghost wins'}
+          </h2>
+          <p>
+            You {draft.reps} · Ghost target {ghost.reps} in {formatDuration(ghost.duration)}
+          </p>
+          <Link className="text-lime" to="/workout" state={{ ghost }}>
+            Race again →
+          </Link>
+        </Card>
+      )}
+      {draft.reps > 0 && (
+        <Card highlight role="status" className="space-y-2 text-center">
+          <p className="text-xs text-ink-secondary">Rewards when you save</p>
+          <h2 className="sport text-4xl text-lime">
+            {reward?.level && 'Level ' + reward.level + ' · '}+{reward?.xp ?? draft.reps * REP_XP}{' '}
+            {reward ? 'XP' : 'rep XP'}
+          </h2>
+          {reward?.record && <b>New personal best!</b>}
+          {reward?.missions.map((m) => (
+            <p key={m.name}>
+              {m.name} · +{m.xp} XP
+            </p>
+          ))}
+          {reward?.badges.map((b) => (
+            <p key={b.name} className="text-lime">
+              Unlock badge · {b.name}
+            </p>
+          ))}
+        </Card>
+      )}
+      {feedback && (
+        <p role="alert" className="text-sm text-center text-status-warn">
           {feedback}
-        </div>
-      ) : null}
-
+        </p>
+      )}
       <div className="grid sm:grid-cols-2 gap-3">
-        {saveState === 'synced' ? (
-          <Button size="lg" fullWidth onClick={() => navigate('/dashboard')}>
-            <CheckCircle2 className="h-4.5 w-4.5" />
-            Done
-          </Button>
-        ) : (
-          <Button
-            size="lg"
-            fullWidth
-            disabled={saveState === 'saving'}
-            onClick={() => void handleSaveSession()}
-          >
-            {saveState === 'saving' ? (
-              <>
-                <Loader2 className="h-4.5 w-4.5 animate-spin" />
-                Saving…
-              </>
-            ) : (
-              <>
-                <Save className="h-4.5 w-4.5" />
-                {saveState === 'pending' ? 'Retry Cloud Sync' : 'Save Session'}
-              </>
-            )}
-          </Button>
-        )}
+        <Button size="lg" fullWidth disabled={saving} onClick={() => void handleSaveSession()}>
+          {saving ? (
+            <Loader2 className="h-4.5 w-4.5 animate-spin" />
+          ) : (
+            <Save className="h-4.5 w-4.5" />
+          )}
+          {saving ? 'Saving…' : 'Save & Done'}
+        </Button>
         <Link to="/history" className="action secondary">
           View Workout History
         </Link>

@@ -33,10 +33,13 @@ export async function syncPendingWorkouts(
     let synced = 0;
     let remaining = 0;
 
+    pending.sort((a, b) => a.completedAt.localeCompare(b.completedAt));
     for (const session of pending) {
       try {
         const { data } = await api.post<{ workout: { id: string } }>('/workouts', {
           clientSessionId: session.clientSessionId,
+          cameraCounted: session.cameraCounted,
+          ghostTarget: session.ghostTarget,
           reps: session.reps,
           duration: session.duration,
           startedAt: session.startedAt,

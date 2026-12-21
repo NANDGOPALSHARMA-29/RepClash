@@ -1,3 +1,4 @@
+import { dateKey, dayStart, DAY, INDIA_ZONE } from '../lib/indiaTime';
 import { useWorkouts } from '../hooks/useWorkouts';
 import { LoadStatus, EmptyWorkouts } from '../components/workout/Progress';
 import { WeeklyActivityChart } from '../components/workout/WeeklyActivityChart';
@@ -20,24 +21,27 @@ const FILTERS: { id: RangeFilter; label: string }[] = [
 ];
 
 function formatGroupDate(dayKey: string): string {
-  const todayKey = new Date().toISOString().slice(0, 10);
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  const yesterdayKey = yesterday.toISOString().slice(0, 10);
-
+  const now = Date.now();
+  const todayKey = dateKey(now);
+  const yesterdayKey = dateKey(now - DAY);
   if (dayKey === todayKey) return 'Today';
   if (dayKey === yesterdayKey) return 'Yesterday';
 
-  const date = new Date(`${dayKey}T00:00:00`);
-  return date.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+  const date = new Date(dayStart(dayKey));
+  return date.toLocaleDateString('en-IN', {
+    timeZone: INDIA_ZONE,
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
 }
 
 export function HistoryPage() {
   const [range, setRange] = useState<RangeFilter>('all');
   const [selectedDate, setSelectedDate] = useState('');
-  const [referenceTime] = useState(() => Date.now());
+
   const data = useWorkouts();
-  const { sessions, loading } = data;
+  const { sessions, loading, day: todayKey } = data;
   const [deleting, setDeleting] = useState<WorkoutSession | null>(null);
   const [deleteError, setDeleteError] = useState('');
   async function handleDelete(session: WorkoutSession) {
@@ -53,8 +57,7 @@ export function HistoryPage() {
     }
   }
   const filteredSessions = useMemo(() => {
-    const todayKey = new Date(referenceTime).toISOString().slice(0, 10);
-    const sevenDaysAgo = Date.parse(todayKey) - 6 * 86400000;
+    const sevenDaysAgo = dayStart(todayKey) - 6 * DAY;
 
     return sessions.filter((s) => {
       if (selectedDate) return formatDayKey(s.completedAt) === selectedDate;
@@ -62,7 +65,7 @@ export function HistoryPage() {
       if (range === '7d') return new Date(s.completedAt).getTime() >= sevenDaysAgo;
       return true;
     });
-  }, [sessions, range, selectedDate, referenceTime]);
+  }, [sessions, range, selectedDate, todayKey]);
 
   const groupedByDay = useMemo(() => {
     const groups = new Map<string, { reps: number; items: WorkoutSession[] }>();
@@ -87,7 +90,7 @@ export function HistoryPage() {
             History
           </h1>
           <p className="mt-1.5 text-sm text-ink-secondary">
-            Daily totals in UTC · Session times shown locally.
+            All dates and times in IST (New Delhi).
           </p>
         </div>
 

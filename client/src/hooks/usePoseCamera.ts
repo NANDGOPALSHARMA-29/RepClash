@@ -1,10 +1,17 @@
+import { startRunner } from '../lib/poseRunner';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   createEmptyVisibility,
   drawPoseSkeleton,
   evaluatePoseVisibility,
 } from '../lib/poseDrawing';
-import { getPoseLandmarker } from '../lib/poseLandmarker';
+import {
+  chooseTier,
+  lighterTier,
+  PosePacer,
+  profiles,
+  type PoseTier,
+} from '../lib/posePerformance';
 import type {
   CameraStatus,
   FacingMode,
@@ -12,7 +19,12 @@ import type {
   PoseVisibilitySummary,
 } from '../types/pose';
 
+// Keep a slow device on a lighter model for subsequent sets in this tab.
+let sessionTier: PoseTier | undefined;
+let lastLoadedTier: PoseTier | undefined;
+
 interface UsePoseCameraOptions {
+  paused?: boolean;
   onInterrupted?: () => void;
   onLandmarks?: LandmarksFrameHandler;
 }
@@ -39,6 +51,11 @@ function getCameraErrorMessage(err: unknown): string {
 }
 
 export function usePoseCamera(options: UsePoseCameraOptions = {}) {
+  const trackerRef = useRef<AbortController | null>(null);
+  const paused = useRef(options.paused);
+  useEffect(() => {
+    paused.current = options.paused;
+  }, [options.paused]);
   const interrupted = useRef(options.onInterrupted);
   useEffect(() => {
     interrupted.current = options.onInterrupted;
@@ -88,6 +105,8 @@ export function usePoseCamera(options: UsePoseCameraOptions = {}) {
       const ctx = canvas.getContext('2d');
       ctx?.clearRect(0, 0, canvas.width, canvas.height);
     }
+    trackerRef.current?.abort();
+    trackerRef.current = null;
     lastVideoTimeRef.current = -1;
   }, []);
 
@@ -115,11 +134,14 @@ export function usePoseCamera(options: UsePoseCameraOptions = {}) {
           throw new Error('Camera API unavailable. Open REP-CLASH over HTTPS or localhost.');
         }
 
+        const tier = sessionTier ?? chooseTier(navigator);
+        const profile = profiles[tier];
         const stream = await navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: { ideal: targetFacing },
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
+            width: { ideal: profile.width },
+            height: { ideal: profile.height },
+            frameRate: { ideal: tier === 'lite' ? 20 : 30 },
           },
           audio: false,
         });
@@ -156,68 +178,109 @@ export function usePoseCamera(options: UsePoseCameraOptions = {}) {
         setStatus('loading-model');
         setVisibility(createEmptyVisibility('Loading MediaPipe Pose Landmarker…'));
 
-        const landmarker = await getPoseLandmarker();
-        if (runId !== activeRunIdRef.current) return;
+        const cancelled = () => runId !== activeRunIdRef.current;
+        const controller = new AbortController();
+        trackerRef.current = controller;
+        // Paint the loader before starting native initialization on fallback browsers.
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        );
+        if (cancelled()) return;
+        // A slower tier recommended for the next set may not be cached yet.
+        const modelTier = navigator.onLine ? tier : (lastLoadedTier ?? tier);
+        const runner = await startRunner(modelTier, controller.signal);
+        if (!runner || cancelled()) return;
+        const loadedTier = runner.tier;
+        lastLoadedTier = loadedTier;
+        const effectiveTier = profiles[loadedTier].fps < profile.fps ? loadedTier : tier;
+        sessionTier = effectiveTier;
+        const pacer = new PosePacer(effectiveTier);
 
-        setStatus('ready');
-        setVisibility(createEmptyVisibility('Step back into the frame to begin detection.'));
-        frameCounterRef.current = { count: 0, windowStart: performance.now() };
-        lastUiUpdateRef.current = 0;
+        setStatus('warming-up');
+        let warmingUp = true;
+        const timeout = window.setTimeout(
+          () => fail(new Error('No camera frame received. Please retry.')),
+          20000,
+        );
+        controller.signal.addEventListener('abort', () => window.clearTimeout(timeout), {
+          once: true,
+        });
 
-        const detectLoop = (now: number) => {
-          if (runId !== activeRunIdRef.current) return;
+        function fail(error: unknown) {
+          if (cancelled()) return;
+          activeRunIdRef.current++;
+          stopTracks();
+          interrupted.current?.();
+          setError(getCameraErrorMessage(error));
+          setStatus('error');
+        }
 
+        async function detectLoop(now: number) {
+          if (cancelled()) return;
           const currentVideo = videoRef.current;
           const canvas = canvasRef.current;
-
-          if (currentVideo && canvas && currentVideo.readyState >= 2) {
-            if (currentVideo.videoWidth > 0 && currentVideo.videoHeight > 0) {
-              if (
-                canvas.width !== currentVideo.videoWidth ||
-                canvas.height !== currentVideo.videoHeight
-              ) {
-                canvas.width = currentVideo.videoWidth;
-                canvas.height = currentVideo.videoHeight;
-              }
-
-              if (currentVideo.currentTime !== lastVideoTimeRef.current) {
-                lastVideoTimeRef.current = currentVideo.currentTime;
-
-                const result = landmarker.detectForVideo(currentVideo, now);
-                const landmarks = result.landmarks[0] ?? null;
-                const ctx = canvas.getContext('2d');
-
-                if (ctx) {
-                  drawPoseSkeleton(
-                    ctx,
-                    landmarks,
-                    canvas.width,
-                    canvas.height,
-                    targetFacing === 'user',
-                  );
-                }
-
-                const summary = evaluatePoseVisibility(landmarks);
-                onLandmarksRef.current?.(landmarks, now, summary);
-
-                frameCounterRef.current.count += 1;
-                const elapsed = now - frameCounterRef.current.windowStart;
-                if (now - lastUiUpdateRef.current >= 220) {
-                  lastUiUpdateRef.current = now;
-                  setVisibility(summary);
-                  if (elapsed >= 500) {
-                    setFps(Math.round((frameCounterRef.current.count * 1000) / elapsed));
-                    frameCounterRef.current = { count: 0, windowStart: now };
-                  }
+          if (
+            currentVideo &&
+            canvas &&
+            currentVideo.readyState >= 2 &&
+            currentVideo.videoWidth &&
+            currentVideo.videoHeight &&
+            !document.hidden &&
+            (warmingUp || !paused.current) &&
+            currentVideo.currentTime !== lastVideoTimeRef.current &&
+            pacer.shouldProcess(now)
+          ) {
+            lastVideoTimeRef.current = currentVideo.currentTime;
+            const started = performance.now();
+            const landmarks = await runner!.detect(currentVideo, started);
+            if (cancelled()) return;
+            if (
+              canvas.width !== currentVideo.videoWidth ||
+              canvas.height !== currentVideo.videoHeight
+            ) {
+              canvas.width = currentVideo.videoWidth;
+              canvas.height = currentVideo.videoHeight;
+            }
+            const ctx = canvas.getContext('2d');
+            if (ctx)
+              drawPoseSkeleton(
+                ctx,
+                landmarks,
+                canvas.width,
+                canvas.height,
+                targetFacing === 'user',
+              );
+            const summary = evaluatePoseVisibility(landmarks);
+            const finished = performance.now();
+            if (warmingUp) {
+              // Warm-up never contributes a rep or skews the adaptive frame budget.
+              warmingUp = false;
+              window.clearTimeout(timeout);
+              frameCounterRef.current = { count: 0, windowStart: finished };
+              lastUiUpdateRef.current = finished;
+              setVisibility(summary);
+              setStatus('ready');
+            } else if (!paused.current) {
+              onLandmarksRef.current?.(landmarks, started, summary);
+              if (pacer.record(finished - started)) sessionTier = lighterTier(effectiveTier);
+              frameCounterRef.current.count++;
+              const elapsed = finished - frameCounterRef.current.windowStart;
+              if (finished - lastUiUpdateRef.current >= 220) {
+                lastUiUpdateRef.current = finished;
+                setVisibility(summary);
+                if (elapsed >= 500) {
+                  setFps(Math.round((frameCounterRef.current.count * 1000) / elapsed));
+                  frameCounterRef.current = { count: 0, windowStart: finished };
                 }
               }
             }
           }
-
-          rafRef.current = requestAnimationFrame(detectLoop);
-        };
-
-        rafRef.current = requestAnimationFrame(detectLoop);
+          rafRef.current = requestAnimationFrame(schedule);
+        }
+        function schedule(now: number) {
+          void detectLoop(now).catch(fail);
+        }
+        rafRef.current = requestAnimationFrame(schedule);
       } catch (err) {
         if (runId !== activeRunIdRef.current) return;
         stopTracks();

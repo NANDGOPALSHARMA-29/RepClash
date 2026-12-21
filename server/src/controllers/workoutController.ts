@@ -1,3 +1,7 @@
+import { dateKey, dayStart, DAY, INDIA_ZONE, indiaDate } from '../utils/indiaTime';
+import { missionPlans } from '../services/missions';
+import { getAchievements, equip } from '../services/achievements';
+import { leagueBoard } from '../services/leagues';
 import type { Request, Response } from 'express';
 import { Types } from 'mongoose';
 import { WorkoutSession, toWorkoutDTO } from '../models/WorkoutSession';
@@ -25,7 +29,38 @@ export async function createWorkout(
     return;
   }
 
+  const { cameraCounted, ghostTarget } = req.body;
+  const ghostWin = !!(
+    ghostTarget &&
+    duration === ghostTarget.duration &&
+    reps > ghostTarget.reps &&
+    (await WorkoutSession.exists({
+      userId,
+      reps: ghostTarget.reps,
+      duration,
+      completedAt: { $lte: new Date(startedAt) },
+    }))
+  );
+  const personalBest = ghostWin
+    ? await WorkoutSession.findOne({
+        userId,
+        duration: { $gt: 0 },
+        reps: { $gt: 0 },
+        completedAt: { $lte: new Date(startedAt) },
+      })
+        .sort({ reps: -1, duration: 1 })
+        .select('reps duration')
+        .lean()
+    : null;
   const workout = await WorkoutSession.create({
+    leagueWin: !!(
+      ghostWin &&
+      personalBest &&
+      personalBest.reps === ghostTarget?.reps &&
+      personalBest.duration === duration
+    ),
+    cameraCounted: !!cameraCounted && reps > 0,
+    ghostWin,
     userId,
     clientSessionId,
     reps,
@@ -41,8 +76,13 @@ export async function listWorkouts(req: Request, res: Response): Promise<void> {
   const userId = getUserId(req);
   const filter: Record<string, unknown> = { userId };
 
-  const from = typeof req.query.from === 'string' ? new Date(req.query.from) : null;
-  const to = typeof req.query.to === 'string' ? new Date(req.query.to) : null;
+  const boundary = (value: unknown, end = false) => {
+    if (typeof value !== 'string') return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return new Date(dayStart(value) + (end ? DAY - 1 : 0));
+    return new Date(value);
+  };
+  const from = boundary(req.query.from);
+  const to = boundary(req.query.to, true);
   if ((from && !Number.isNaN(from.getTime())) || (to && !Number.isNaN(to.getTime()))) {
     const range: Record<string, Date> = {};
     if (from && !Number.isNaN(from.getTime())) range.$gte = from;
@@ -57,21 +97,13 @@ export async function listWorkouts(req: Request, res: Response): Promise<void> {
 export async function getWorkoutStats(req: Request, res: Response): Promise<void> {
   const userId = getUserId(req);
 
-  const [totals] = await WorkoutSession.aggregate<{
-    lifetimeReps: number;
-    lifetimeSessions: number;
-  }>([
-    { $match: { userId } },
-    {
-      $group: {
-        _id: null,
-        lifetimeReps: { $sum: '$reps' },
-        lifetimeSessions: { $sum: 1 },
-      },
-    },
-  ]);
-
+  const ghost = await WorkoutSession.findOne({ userId, reps: { $gt: 0 }, duration: { $gt: 0 } })
+    .sort({ reps: -1, duration: 1 })
+    .select('reps duration -_id')
+    .lean();
   const daily = await WorkoutSession.aggregate<{
+    sets: number;
+    best: number;
     _id: string;
     reps: number;
     sessions: number;
@@ -79,39 +111,55 @@ export async function getWorkoutStats(req: Request, res: Response): Promise<void
     { $match: { userId } },
     {
       $group: {
-        _id: { $dateToString: { format: '%Y-%m-%d', date: '$completedAt' } },
+        _id: { $dateToString: { format: '%Y-%m-%d', date: '$completedAt', timezone: INDIA_ZONE } },
         reps: { $sum: '$reps' },
         sessions: { $sum: 1 },
+        camera: { $sum: { $cond: ['$cameraCounted', 1, 0] } },
+        wins: { $sum: { $cond: ['$ghostWin', 1, 0] } },
+        mornings: {
+          $addToSet: {
+            $cond: [
+              {
+                $and: [
+                  { $gt: ['$reps', 0] },
+                  { $gte: [{ $hour: { date: '$completedAt', timezone: INDIA_ZONE } }, 5] },
+                  { $lt: [{ $hour: { date: '$completedAt', timezone: INDIA_ZONE } }, 12] },
+                ],
+              },
+              { $dateToString: { date: '$completedAt', format: '%Y-%m-%d', timezone: INDIA_ZONE } },
+              null,
+            ],
+          },
+        },
+        sets: { $sum: { $cond: [{ $gt: ['$reps', 0] }, 1, 0] } },
+        best: { $max: '$reps' },
       },
     },
     { $sort: { _id: -1 } },
   ]);
 
-  const todayKey = new Date().toISOString().slice(0, 10);
+  const plans = await missionPlans();
+  const now = Date.now();
+  const todayKey = dateKey(now);
   const todayEntry = daily.find((d) => d._id === todayKey);
 
   // Compute current streak ending today or yesterday.
   const daySet = new Set(daily.filter((d) => d.reps > 0).map((d) => d._id));
   let currentStreak = 0;
-  const cursor = new Date();
-  if (!daySet.has(cursor.toISOString().slice(0, 10))) {
-    cursor.setUTCDate(cursor.getUTCDate() - 1);
+  let cursor = daySet.has(todayKey) ? now : now - DAY;
+  while (daySet.has(dateKey(cursor))) {
+    currentStreak++;
+    cursor -= DAY;
   }
-  while (daySet.has(cursor.toISOString().slice(0, 10))) {
-    currentStreak += 1;
-    cursor.setUTCDate(cursor.getUTCDate() - 1);
-  }
-
   const WEEK_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const dailyMap = new Map(daily.map((d) => [d._id, d]));
   const weeklyActivity = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date();
-    d.setUTCDate(d.getUTCDate() - (6 - i));
-    const key = d.toISOString().slice(0, 10);
+    const time = now - (6 - i) * DAY;
+    const key = dateKey(time);
     const entry = dailyMap.get(key);
     return {
       date: key,
-      label: WEEK_LABELS[d.getUTCDay()] ?? '',
+      label: WEEK_LABELS[indiaDate(time).getUTCDay()] ?? '',
       reps: entry?.reps ?? 0,
       sessions: entry?.sessions ?? 0,
     };
@@ -120,10 +168,14 @@ export async function getWorkoutStats(req: Request, res: Response): Promise<void
   res.status(200).json({
     todayReps: todayEntry?.reps ?? 0,
     todaySessions: todayEntry?.sessions ?? 0,
-    lifetimeReps: totals?.lifetimeReps ?? 0,
-    lifetimeSessions: totals?.lifetimeSessions ?? 0,
+    missionPlans: plans,
+    achievements: await getAchievements(userId, daily, todayKey, plans),
+    lifetimeReps: daily.reduce((sum, d) => sum + d.reps, 0),
+    lifetimeSessions: daily.reduce((sum, d) => sum + d.sessions, 0),
     currentStreak,
     weeklyActivity,
+    days: daily,
+    ghost,
   });
 }
 
@@ -155,4 +207,13 @@ export async function deleteWorkout(req: Request, res: Response): Promise<void> 
   }
 
   res.status(200).json({ message: 'Workout deleted' });
+}
+
+export async function weeklyLeaderboard(req: Request, res: Response) {
+  const tier = req.query.tier === undefined ? undefined : Number(req.query.tier);
+  res.json(await leagueBoard(getUserId(req), tier));
+}
+
+export async function equipRewards(req: Request, res: Response) {
+  res.json({ equipment: await equip(getUserId(req), req.body) });
 }

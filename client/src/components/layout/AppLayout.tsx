@@ -31,13 +31,13 @@ export function AppLayout() {
         <Link className="hidden lg:block py-3 mb-10" to="/">
           <BrandMark />
         </Link>
-        <nav className="grid grid-cols-4 py-1 lg:grid-cols-1 lg:gap-2" aria-label="Main">
+        <nav className="grid grid-cols-5 py-1 lg:grid-cols-1 lg:gap-2" aria-label="Main">
           {PRIMARY_NAV_ITEMS.map(({ label, to, icon: Item }) => (
             <NavLink
               key={to}
               to={to}
               className={({ isActive }) =>
-                'flex flex-col lg:flex-row items-center gap-1 lg:gap-3 py-2 lg:p-3 rounded-xl font-semibold text-xs lg:text-sm transition-colors ' +
+                'flex flex-col lg:flex-row items-center gap-1 lg:gap-3 py-2 lg:p-3 rounded-xl font-semibold text-[11px] lg:text-sm transition-colors ' +
                 (isActive
                   ? 'text-lime lg:bg-lime-dim'
                   : 'text-ink-secondary hover:text-ink hover:bg-surface-raised')
@@ -48,6 +48,14 @@ export function AppLayout() {
             </NavLink>
           ))}
         </nav>
+        <div className="hidden lg:grid gap-3 mt-4 px-3">
+          <Link className="action" to="/workout">
+            Start Workout
+          </Link>
+          <Link className="text-sm text-ink-secondary" to="/history">
+            Workout history
+          </Link>
+        </div>
         <div className="hidden lg:block mt-auto border-t border-line pt-4">
           {connection}
           <Link className="block truncate font-semibold my-2" to="/profile">

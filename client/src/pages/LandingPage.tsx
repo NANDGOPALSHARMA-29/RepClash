@@ -1,3 +1,4 @@
+import { useIndiaDay } from '../hooks/useIndiaDay';
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -86,6 +87,7 @@ function useReveals() {
 }
 
 export function LandingPage() {
+  const today = useIndiaDay();
   const { user } = useAuth();
   useReveals();
   const start = user ? '/workout' : '/signup';
@@ -111,7 +113,8 @@ export function LandingPage() {
                 )}
               </svg>
               <h1>
-                <span>Get stronger,</span> <span className="text-lime">one rep</span> <span>at a time.</span>
+                <span>Get stronger,</span> <span className="text-lime">one rep</span>{' '}
+                <span>at a time.</span>
               </h1>
               <Link className="action" to={start}>
                 Start Training <ArrowRight size={18} />
@@ -262,7 +265,7 @@ export function LandingPage() {
         <nav aria-label="Footer">
           <LandingLinks />
         </nav>
-        <small>© {new Date().getFullYear()} REP-CLASH</small>
+        <small>© {today.slice(0, 4)} REP-CLASH</small>
       </footer>
     </div>
   );

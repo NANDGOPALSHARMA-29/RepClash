@@ -1,3 +1,6 @@
+import { INDIA_ZONE } from '../lib/indiaTime';
+import { PlayerAvatar, PlayerTitle } from '../components/workout/Collection';
+import { PlayerPanel, MissionList } from '../components/workout/Player';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Camera } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -17,16 +20,13 @@ export function DashboardPage() {
       <header className="flex items-center justify-between gap-4">
         <div>
           <p className="text-sm text-ink-secondary mb-2">
-            {new Date().toLocaleDateString(undefined, { dateStyle: 'full' })}
+            {new Date().toLocaleDateString('en-IN', { timeZone: INDIA_ZONE, dateStyle: 'full' })}
           </p>
+          <PlayerTitle stats={stats} />{' '}
           <h1 className="sport text-4xl sm:text-5xl">Ready to crush your goals?</h1>
         </div>
-        <Link
-          to="/profile"
-          aria-label="Profile"
-          className="size-12 shrink-0 grid place-items-center rounded-full bg-lime-dim text-lime text-xl font-bold uppercase"
-        >
-          {user?.name.slice(0, 1)}
+        <Link to="/profile" aria-label="Profile" className="shrink-0">
+          <PlayerAvatar showBadge={false} stats={stats} name={user?.name} />
         </Link>
       </header>
       <Card padding="lg" className="relative isolate overflow-hidden">
@@ -35,21 +35,30 @@ export function DashboardPage() {
           alt=""
           className="absolute -z-10 right-0 top-0 w-full md:w-3/5 h-full object-cover opacity-55 md:opacity-90 mask-l-from-20%"
         />
-        <h2 className="text-xl font-semibold mb-4 drop-shadow-lg">Ready for your next session?</h2>
-        <Link to="/workout" className="action">
-          <Camera size={20} />
-          Start Workout
-        </Link>
+        <h2 className="text-xl font-semibold mb-4 drop-shadow-lg">
+          {stats.best ? 'Personal best · ' + stats.best + ' reps' : 'Ready for your next session?'}
+        </h2>
+        <div className="flex flex-wrap gap-y-2">
+          <Link to="/workout" className="action">
+            <Camera size={20} />
+            Start Workout
+          </Link>
+          <Link className="action secondary ml-2" to="/clash">
+            Ghost challenge
+          </Link>
+        </div>
       </Card>
       <LoadStatus data={data} />
       {!loading && (!error || sessions.length > 0) && (
         <>
+          <PlayerPanel stats={stats} />
+          <MissionList stats={stats} />
           <Metrics data={data} />
           <div className="grid gap-4 xl:grid-cols-2">
             <Card className="flex flex-col justify-between gap-6">
               <div>
                 <h2 className="font-semibold">Weekly activity</h2>
-                <p className="text-sm text-ink-muted mt-1">Daily reps · UTC</p>
+                <p className="text-sm text-ink-muted mt-1">Daily reps · IST</p>
               </div>
               <WeeklyActivityChart data={stats.weeklyActivity} />
               <p className="text-sm text-ink-secondary">

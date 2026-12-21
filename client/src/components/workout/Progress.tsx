@@ -1,5 +1,6 @@
+import { StreakFlame } from './Streak';
 import { Link } from 'react-router-dom';
-import { Activity, Flame, Gauge, Layers } from 'lucide-react';
+import { Activity, Gauge, Layers } from 'lucide-react';
 import { StatTile } from '../ui/StatTile';
 import { formatRpm } from '../../lib/format';
 import type { useWorkouts } from '../../hooks/useWorkouts';
@@ -23,7 +24,7 @@ export function Metrics({ data }: { data: Data }) {
         label="Daily streak"
         value={stats.currentStreak + 'd'}
         sublabel="Consecutive days"
-        icon={Flame}
+        icon={StreakFlame}
       />
       <StatTile
         label="Total volume"

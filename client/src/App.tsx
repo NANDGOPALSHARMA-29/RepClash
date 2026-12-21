@@ -1,3 +1,5 @@
+import { ClashPage, MissionsPage } from './pages/PlayPages';
+import { LeaderboardPage } from './pages/LeaderboardPage';
 import { lazy, Suspense, useLayoutEffect } from 'react';
 import { BrowserRouter, useLocation, Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
@@ -40,6 +42,9 @@ function App() {
 
           <Route element={<ProtectedRoute />}>
             <Route element={<AppLayout />}>
+              <Route path="/clash" element={<ClashPage />} />
+              <Route path="/missions" element={<MissionsPage />} />
+              <Route path="/leaderboard" element={<LeaderboardPage />} />
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route
                 path="/workout"

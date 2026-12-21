@@ -1,11 +1,11 @@
-import type { LucideIcon } from 'lucide-react';
+import type { ComponentType } from 'react';
 import { Card } from './Card';
 
 interface StatTileProps {
   label: string;
   value: string | number;
   sublabel?: string;
-  icon: LucideIcon;
+  icon: ComponentType<{ className?: string; strokeWidth?: number }>;
   accent?: boolean;
 }
 

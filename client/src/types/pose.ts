@@ -1,6 +1,7 @@
 import type { NormalizedLandmark } from '@mediapipe/tasks-vision';
 
-export type CameraStatus = 'idle' | 'requesting' | 'loading-model' | 'ready' | 'error';
+export type CameraStatus =
+  'idle' | 'requesting' | 'loading-model' | 'warming-up' | 'ready' | 'error';
 
 export type FacingMode = 'user' | 'environment';
 

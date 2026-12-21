@@ -1,9 +1,15 @@
+import { initializeMissions } from './services/missions';
+import { startLeagues } from './services/leagues';
+import { initializeAchievements } from './services/achievements';
 import { createApp } from './app';
 import { connectDB, disconnectDB } from './config/db';
 import { env } from './config/env';
 
 async function start() {
   await connectDB();
+  await initializeAchievements();
+  await initializeMissions();
+  const timer = await startLeagues();
   const app = createApp();
 
   const server = app.listen(env.PORT, () => {
@@ -12,6 +18,7 @@ async function start() {
 
   const shutdown = (signal: string) => {
     console.log(`${signal} received, shutting down...`);
+    clearInterval(timer);
     server.close(async () => {
       await disconnectDB();
       process.exit(0);

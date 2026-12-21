@@ -1,0 +1,112 @@
+.rep-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  text-align: center;
+  padding: clamp(0.75rem, 1.5vw, 1.25rem);
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(
+      ellipse at 50% 30%,
+      color-mix(in srgb, currentColor 12%, transparent),
+      transparent 65%
+    ),
+    #121613;
+  border: 1px solid color-mix(in srgb, currentColor 27%, transparent);
+}
+.rep-card[data-owned='false'] {
+  border-color: #2b312d;
+  background: #111412;
+}
+.rep-card[data-owned='false'] .rep-medal {
+  filter: saturate(0.48);
+  opacity: 0.66;
+}
+.rep-medal,
+.rep-frame {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  background: conic-gradient(
+    from 25deg,
+    currentColor,
+    #fff,
+    currentColor,
+    #242934,
+    currentColor,
+    #fff,
+    currentColor,
+    #242934,
+    currentColor
+  );
+  border-radius: 50%;
+}
+.rep-medal {
+  width: 4.8rem;
+  margin: 0.4rem 0;
+  clip-path: polygon(50% 0, 94% 24%, 94% 76%, 50% 100%, 6% 76%, 6% 24%);
+}
+.rep-medal.prism {
+  clip-path: polygon(50% 0, 100% 30%, 87% 80%, 50% 100%, 13% 80%, 0 30%);
+}
+.rep-medal.crown {
+  clip-path: polygon(50% 0, 73% 14%, 100% 11%, 94% 68%, 50% 100%, 6% 68%, 0 11%, 27% 14%);
+}
+.rep-medal > span,
+.rep-frame > span:first-child {
+  width: 85%;
+  height: 85%;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: linear-gradient(150deg, color-mix(in srgb, currentColor 35%, #111), #0a0d0c 75%);
+  clip-path: inherit;
+}
+.rep-medal > span {
+  box-shadow: inset 0 0 0 4px #060906;
+}
+.rep-frame {
+  width: 3.65rem;
+  position: relative;
+  color: var(--color-lime);
+  background: #33402c;
+}
+.rep-frame.orbit {
+  background: linear-gradient(45deg, currentColor, #222, currentColor);
+}
+.rep-frame.prism {
+  background: repeating-conic-gradient(
+    from 12deg,
+    currentColor 0deg,
+    #fff 8deg,
+    #151520 23deg,
+    currentColor 45deg
+  );
+}
+.rep-frame.crown {
+  background: repeating-conic-gradient(
+    currentColor 0deg,
+    #fff 6deg,
+    currentColor 12deg,
+    #161818 24deg
+  );
+  box-shadow: 0 0 18px color-mix(in srgb, currentColor 25%, transparent);
+}
+.rep-frame.crown:before {
+  content: '';
+  position: absolute;
+  top: -12%;
+  width: 40%;
+  height: 20%;
+  background: currentColor;
+  clip-path: polygon(0 0, 27% 47%, 50% 0, 73% 47%, 100% 0, 92% 100%, 8% 100%);
+}
+.rep-frame .rep-medal {
+  position: absolute;
+  bottom: -6%;
+  right: -12%;
+  margin: 0;
+  width: 49%;
+}

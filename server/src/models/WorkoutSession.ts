@@ -1,8 +1,13 @@
+import { morningDate } from '../utils/indiaTime';
 import { Schema, model, type Document, type Types } from 'mongoose';
 
 export interface WorkoutSessionDocument extends Document<Types.ObjectId> {
   userId: Types.ObjectId;
   clientSessionId: string;
+  cameraCounted?: boolean;
+
+  leagueWin?: boolean;
+  ghostWin?: boolean;
   reps: number;
   duration: number; // seconds
   startedAt: Date;
@@ -24,6 +29,10 @@ const workoutSessionSchema = new Schema<WorkoutSessionDocument>(
       trim: true,
       maxlength: 128,
     },
+    cameraCounted: Boolean,
+
+    leagueWin: Boolean,
+    ghostWin: Boolean,
     reps: {
       type: Number,
       required: true,
@@ -51,18 +60,21 @@ const workoutSessionSchema = new Schema<WorkoutSessionDocument>(
   },
 );
 
+workoutSessionSchema.index({ userId: 1, completedAt: -1 });
+workoutSessionSchema.index({ userId: 1, reps: -1, duration: 1 });
+workoutSessionSchema.index({ cameraCounted: 1, completedAt: 1 });
 // Prevent duplicate uploads of the same client-generated session per user.
 workoutSessionSchema.index({ userId: 1, clientSessionId: 1 }, { unique: true });
 
-export const WorkoutSession = model<WorkoutSessionDocument>(
-  'WorkoutSession',
-  workoutSessionSchema,
-);
+export const WorkoutSession = model<WorkoutSessionDocument>('WorkoutSession', workoutSessionSchema);
 
 export function toWorkoutDTO(doc: WorkoutSessionDocument) {
   return {
     id: doc._id.toString(),
     clientSessionId: doc.clientSessionId,
+    cameraCounted: doc.cameraCounted,
+    morningDate: doc.reps > 0 ? morningDate(+doc.completedAt) : undefined,
+    ghostWin: doc.ghostWin,
     reps: doc.reps,
     duration: doc.duration,
     startedAt: doc.startedAt.toISOString(),

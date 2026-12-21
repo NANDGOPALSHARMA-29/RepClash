@@ -1,6 +1,12 @@
 export type SyncStatus = 'synced' | 'pending' | 'local';
 
-export interface WorkoutSession {
+export interface WorkoutEvidence {
+  cameraCounted?: boolean;
+  ghostTarget?: { reps: number; duration: number };
+}
+export interface WorkoutSession extends WorkoutEvidence {
+  morningDate?: string;
+  ghostWin?: boolean;
   id: string;
   userId?: string;
   clientSessionId: string;

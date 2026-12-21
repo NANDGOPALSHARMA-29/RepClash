@@ -1,3 +1,6 @@
+import { ghostReps, type RecordSet } from '../lib/playerProgress';
+import { useLocation } from 'react-router-dom';
+import { useEffectEvent } from 'react';
 import athlete from '../assets/pushup.png';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -48,6 +51,9 @@ function createClientSessionId(): string {
 
 export function WorkoutPage() {
   const navigate = useNavigate();
+  const ghost: RecordSet | undefined = useLocation().state?.ghost;
+  const activeMs = useRef(0);
+  const segmentStart = useRef(0);
   const detectorRef = useRef<PushUpDetector | null>(null);
   const countingActiveRef = useRef(false);
   const lastUiUpdateRef = useRef(0);
@@ -58,14 +64,6 @@ export function WorkoutPage() {
   const [runState, setRunState] = useState<WorkoutRunState>('idle');
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [pushUp, setPushUp] = useState<PushUpSnapshot>(INITIAL_PUSHUP_SNAPSHOT);
-
-  useEffect(() => {
-    if (runState !== 'active') return;
-    const id = window.setInterval(() => {
-      setElapsedSeconds((prev) => prev + 1);
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [runState]);
 
   const handleLandmarks = useCallback<LandmarksFrameHandler>((landmarks, timestampMs) => {
     if (!countingActiveRef.current) return;
@@ -96,6 +94,7 @@ export function WorkoutPage() {
     stopCamera,
     switchCamera,
   } = usePoseCamera({
+    paused: runState === 'paused',
     onLandmarks: handleLandmarks,
     onInterrupted: () => {
       if (countingActiveRef.current) handlePause();
@@ -109,12 +108,14 @@ export function WorkoutPage() {
     if (!startedAtRef.current) {
       startedAtRef.current = new Date().toISOString();
     }
+    segmentStart.current = performance.now();
     countingActiveRef.current = true;
     setRunState('active');
     setPushUp((prev) => ({ ...prev, message: PUSHUP_MESSAGES.positionBody }));
   };
 
   const handlePause = () => {
+    activeMs.current += performance.now() - segmentStart.current;
     countingActiveRef.current = false;
     setRunState('paused');
     setPushUp((prev) => ({ ...prev, message: 'Paused' }));
@@ -125,15 +126,22 @@ export function WorkoutPage() {
     const finalReps = detectorRef.current?.getSnapshot().reps ?? pushUp.reps;
     const completedAt = new Date().toISOString();
     const startedAt = startedAtRef.current ?? completedAt;
-    const duration = elapsedSeconds;
+    const seconds = Math.floor(
+      (activeMs.current + (runState === 'active' ? performance.now() - segmentStart.current : 0)) /
+        1000,
+    );
+    const duration = ghost ? Math.min(ghost.duration, seconds) : seconds;
 
     stopCamera();
     setRunState('idle');
 
     navigate('/workout/summary', {
       state: {
+        ghost,
         draftSession: {
           clientSessionId: createClientSessionId(),
+          cameraCounted: finalReps > 0,
+          ghostTarget: ghost,
           reps: finalReps,
           duration,
           startedAt,
@@ -143,8 +151,25 @@ export function WorkoutPage() {
     });
   };
 
+  const tick = useEffectEvent(() => {
+    const seconds = Math.floor(
+      (activeMs.current + performance.now() - segmentStart.current) / 1000,
+    );
+    if (ghost && seconds >= ghost.duration) {
+      handleEndWorkout();
+      return;
+    }
+    setElapsedSeconds(seconds);
+  });
+  useEffect(() => {
+    if (runState !== 'active') return;
+    const id = window.setInterval(tick, 100);
+    return () => window.clearInterval(id);
+  }, [runState]);
+  const rival = ghost ? ghostReps(ghost, elapsedSeconds) : 0;
+  const lead = pushUp.reps - rival;
   const ready = status === 'ready';
-  const loading = status === 'requesting' || status === 'loading-model';
+  const loading = status === 'requesting' || status === 'loading-model' || status === 'warming-up';
   const active = runState === 'active';
   const paused = runState === 'paused';
   const tracking = active && pushUp.postureValid && pushUp.postureArmed;
@@ -164,6 +189,17 @@ export function WorkoutPage() {
       : 'Couldn’t start tracking';
   return (
     <div className="flex flex-col gap-3 h-[calc(100svh-11rem)] lg:h-[calc(100svh-4rem)] min-h-[370px]">
+      {ghost && (
+        <div className="flex justify-between items-center px-3 py-2 rounded-xl bg-lime-dim text-xs sm:text-base font-bold tabular-nums">
+          <span>
+            Ghost {rival}/{ghost.reps}
+          </span>
+          <span className="text-lime">
+            {lead === 0 ? 'Even' : Math.abs(lead) + (lead > 0 ? ' ahead' : ' behind')}
+          </span>
+          <span>{formatDuration(ghost.duration - elapsedSeconds)} left</span>
+        </div>
+      )}
       <div className="relative flex-1 min-h-0 overflow-hidden rounded-2xl border border-line bg-black">
         <video
           ref={videoRef}
@@ -173,11 +209,12 @@ export function WorkoutPage() {
           className={[
             'absolute inset-0 h-full w-full object-contain',
             facingMode === 'user' ? '-scale-x-100' : '',
-            ready ? '' : 'opacity-0',
+            ready || status === 'warming-up' || status === 'loading-model' ? '' : 'opacity-0',
           ].join(' ')}
         />
         <canvas
           ref={canvasRef}
+          hidden={paused}
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 h-full w-full object-contain"
         />
@@ -206,12 +243,14 @@ export function WorkoutPage() {
           </div>
         )}
         {loading && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6 gap-4 bg-surface">
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6 gap-4 bg-canvas/75">
             <Loader2 className="animate-spin text-lime" size={32} />
             <p role="status">
               {status === 'requesting'
                 ? 'Allow camera access in your browser…'
-                : 'Camera connected. Loading pose tracking…'}
+                : status === 'warming-up'
+                  ? 'Preparing the first camera frame…'
+                  : 'Camera connected. Loading pose tracking…'}
             </p>
             <Button variant="secondary" onClick={stopCamera}>
               Cancel
@@ -327,6 +366,7 @@ export function WorkoutPage() {
                   detectorRef.current?.reset();
                   lastRepsRef.current = 0;
                   lastStateRef.current = 'WAITING_FOR_PLANK';
+                  activeMs.current = 0;
                   startedAtRef.current = null;
                   setRunState('idle');
                   setElapsedSeconds(0);

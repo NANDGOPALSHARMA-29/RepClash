@@ -1,6 +1,8 @@
+import type { Equipment } from './Achievement';
 import { Schema, model, type Document, type Types } from 'mongoose';
 
 export interface UserDocument extends Document<Types.ObjectId> {
+  equipment?: Equipment;
   name: string;
   email: string;
   passwordHash: string;
@@ -10,6 +12,11 @@ export interface UserDocument extends Document<Types.ObjectId> {
 
 const userSchema = new Schema<UserDocument>(
   {
+    equipment: {
+      badge: { type: String, default: null },
+      frame: { type: String, default: null },
+      title: { type: String, default: null },
+    },
     name: {
       type: String,
       required: true,
