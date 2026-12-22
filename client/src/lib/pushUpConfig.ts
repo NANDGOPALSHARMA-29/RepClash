@@ -13,14 +13,18 @@ export interface PushUpConfig {
   downHysteresisExit: number;
   /** Flexible max angle (degrees) from horizontal to reject vertical standing (~60–90°). */
   maxBodyHorizontalAngle: number;
-  /** Minimum shoulder–hip–ankle angle (degrees) for a reasonably straight body line (145–180°). */
+  /** Minimum shoulder–hip–ankle or shoulder–hip–knee angle (degrees). */
   bodyAlignmentMin: number;
   /** Maximum shoulder–hip–ankle angle (degrees). */
   bodyAlignmentMax: number;
-  /** Minimum required visibility (0–1) for the more reliable side's shoulder, elbow, wrist, hip & ankle. */
+  /** Minimum required visibility (0–1) for the more reliable side's shoulder, elbow and wrist. */
   minLandmarkVisibility: number;
+  /** Hip and knee/ankle only establish posture, not the rep movement. */
+  minLowerBodyVisibility: number;
   /** Lower threshold (0–1) used strictly for rendering faded skeleton lines. */
   drawMinVisibility: number;
+  /** Freeze an armed rep across a short loss of visual confidence. */
+  visibilityGraceMs: number;
   /** Duration (ms) a valid plank must be held continuously before arming the counter. */
   plankStableMs: number;
   /** Exponential Moving Average factor (0–1) applied to landmark-derived angles. */
@@ -34,17 +38,19 @@ export interface PushUpConfig {
 }
 
 export const PUSHUP_CONFIG: PushUpConfig = {
-  upAngleMin: 150,
-  downAngleMax: 100,
-  upHysteresisExit: 142,
-  downHysteresisExit: 108,
+  upAngleMin: 139,
+  downAngleMax: 110,
+  upHysteresisExit: 135,
+  downHysteresisExit: 115,
   maxBodyHorizontalAngle: 45,
-  bodyAlignmentMin: 145,
+  bodyAlignmentMin: 137,
   bodyAlignmentMax: 180,
-  minLandmarkVisibility: 0.5,
-  drawMinVisibility: 0.25,
-  plankStableMs: 300,
-  emaAlpha: 0.55,
+  minLandmarkVisibility: 0.25,
+  minLowerBodyVisibility: 0.20,
+  drawMinVisibility: 0.20,
+  visibilityGraceMs: 375,
+  plankStableMs: 200,
+  emaAlpha: 0.68,
   confirmFrames: 2,
   repCooldownMs: 250,
   recommendedCameraAngle: 'side view (~90°)',

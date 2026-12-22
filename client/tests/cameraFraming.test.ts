@@ -6,9 +6,14 @@ for (const tier of ['lite', 'full', 'heavy'] as const) {
   const portrait = cameraConstraints(tier, 'user', true, true);
   const wide = cameraConstraints(tier, 'environment', true, false);
   assert.deepEqual(portrait.aspectRatio, { ideal: 3 / 4 });
-  assert.deepEqual(wide.aspectRatio, { ideal: 4 / 3 });
-  assert.deepEqual(portrait.height, wide.width);
-  assert.deepEqual(portrait.width, wide.height);
+  assert.deepEqual(wide.aspectRatio, { ideal: 16 / 9 });
+  assert.deepEqual(wide.width, { ideal: profiles[tier].width });
+  assert.deepEqual(wide.height, { ideal: profiles[tier].height });
+  assert.deepEqual(cameraConstraints(tier, 'user', true, false), {
+    ...wide, facingMode: { ideal: 'user' }, resizeMode: { ideal: 'none' },
+  });
+  assert.deepEqual(portrait.height, { ideal: profiles[tier].width * 7 / 8 });
+  assert.deepEqual(portrait.width, { ideal: profiles[tier].width * 21 / 32 });
   const desktop = cameraConstraints(tier, 'user', false, true);
   assert.deepEqual(desktop.width, { ideal: profiles[tier].width });
   assert.deepEqual(desktop.height, { ideal: profiles[tier].height });

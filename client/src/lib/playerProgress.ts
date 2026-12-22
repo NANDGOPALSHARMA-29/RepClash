@@ -21,6 +21,7 @@ export type Day = {
   best: number;
 };
 export type HistoryStats = {
+  portrait?: string;
   missionPlans?: MissionPlan[];
   days: Day[];
   achievements?: Collection;
@@ -135,6 +136,7 @@ export function buildProgress(sessions: Session[], history?: HistoryStats, now =
     };
   });
   return {
+    portrait: history?.portrait,
     days,
     morningDone: mornings.has(today),
     ghost,
@@ -174,7 +176,7 @@ export function sessionRewards(before: Progress, session: Session) {
     record: session.reps > before.best,
     missions: after.missions.filter((m, i) => m.done && !prior[i]?.done),
     badges: after.badges.filter(
-      (b) => b.done && !before.badges.some((old) => old.key === b.key && old.done),
+      (b) => b.done && !b.owned && !before.badges.some((old) => old.key === b.key && old.done),
     ),
   };
 }

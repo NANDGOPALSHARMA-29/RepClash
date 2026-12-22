@@ -1,7 +1,7 @@
 import { listPendingWorkouts, markWorkoutSynced } from '../db/indexedDB';
 import { api } from './api';
 
-let syncInFlight: Promise<{ synced: number; remaining: number }> | null = null;
+const syncInFlight = new Map<string, Promise<{ synced: number; remaining: number }>>();
 
 export async function getPendingSyncCount(userId: string): Promise<number> {
   if (!userId) return 0;
@@ -17,9 +17,10 @@ export async function syncPendingWorkouts(
   userId: string,
 ): Promise<{ synced: number; remaining: number }> {
   if (!userId) return { synced: 0, remaining: 0 };
-  if (syncInFlight) return syncInFlight;
+  const existing = syncInFlight.get(userId);
+  if (existing) return existing;
 
-  syncInFlight = (async () => {
+  const task = (async () => {
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       const remaining = await getPendingSyncCount(userId);
       return { synced: 0, remaining };
@@ -37,6 +38,7 @@ export async function syncPendingWorkouts(
     for (const session of pending) {
       try {
         const { data } = await api.post<{ workout: { id: string } }>('/workouts', {
+          ownerId: userId,
           clientSessionId: session.clientSessionId,
           cameraCounted: session.cameraCounted,
           ghostTarget: session.ghostTarget,
@@ -44,7 +46,7 @@ export async function syncPendingWorkouts(
           duration: session.duration,
           startedAt: session.startedAt,
           completedAt: session.completedAt,
-        });
+        }, { timeout: 10000 });
         await markWorkoutSynced(session.clientSessionId, data.workout.id);
         synced += 1;
       } catch {
@@ -55,9 +57,10 @@ export async function syncPendingWorkouts(
     return { synced, remaining };
   })();
 
+  syncInFlight.set(userId, task);
   try {
-    return await syncInFlight;
+    return await task;
   } finally {
-    syncInFlight = null;
+    syncInFlight.delete(userId);
   }
 }

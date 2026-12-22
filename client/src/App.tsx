@@ -1,20 +1,27 @@
-import { ClashPage, MissionsPage } from './pages/PlayPages';
-import { LeaderboardPage } from './pages/LeaderboardPage';
-import { lazy, Suspense, useLayoutEffect } from 'react';
+import { ClashPage } from './pages/PlayPages';
+import { lazy, useLayoutEffect } from 'react';
 import { BrowserRouter, useLocation, Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { AppLayout } from './components/layout/AppLayout';
 import { AuthLayout } from './components/layout/AuthLayout';
 import { AuthProvider } from './context/AuthContext';
 import { DashboardPage } from './pages/DashboardPage';
-import { HistoryPage } from './pages/HistoryPage';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
-import { ProfilePage } from './pages/ProfilePage';
 import { SignupPage } from './pages/SignupPage';
 
 import { WorkoutSummaryPage } from './pages/WorkoutSummaryPage';
 
+const HistoryPage = lazy(async () => ({ default: (await import('./pages/HistoryPage')).HistoryPage }));
+const ProfilePage = lazy(async () => ({ default: (await import('./pages/ProfilePage')).ProfilePage }));
+const LeaderboardPage = lazy(async () => ({
+  default: (await import('./pages/LeaderboardPage')).LeaderboardPage,
+}));
+const PlayersPage = lazy(async () => ({ default: (await import('./pages/Players')).PlayersPage }));
+const PublicProfile = lazy(async () => ({ default: (await import('./pages/Players')).PublicProfile }));
+const CampaignPage = lazy(async () => ({
+  default: (await import('./pages/CampaignPage')).CampaignPage,
+}));
 const WorkoutPage = lazy(async () => ({
   default: (await import('./pages/WorkoutPage')).WorkoutPage,
 }));
@@ -43,20 +50,17 @@ function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<AppLayout />}>
               <Route path="/clash" element={<ClashPage />} />
-              <Route path="/missions" element={<MissionsPage />} />
+              <Route path="/campaign" element={<CampaignPage />} />
+              <Route path="/missions" element={<Navigate to="/dashboard" replace />} />
               <Route path="/leaderboard" element={<LeaderboardPage />} />
               <Route path="/dashboard" element={<DashboardPage />} />
-              <Route
-                path="/workout"
-                element={
-                  <Suspense fallback={<p role="status">Loading workout…</p>}>
-                    <WorkoutPage />
-                  </Suspense>
-                }
-              />
+              <Route path="/workout" element={<WorkoutPage />} />
               <Route path="/workout/summary" element={<WorkoutSummaryPage />} />
               <Route path="/history" element={<HistoryPage />} />
               <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/players" element={<PlayersPage />} />
+              <Route path="/players/:id" element={<PublicProfile />} />
+              <Route path="/players/:id/:list" element={<PlayersPage />} />
             </Route>
           </Route>
 

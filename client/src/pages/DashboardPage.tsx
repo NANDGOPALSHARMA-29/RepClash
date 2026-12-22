@@ -25,25 +25,30 @@ export function DashboardPage() {
           <PlayerTitle stats={stats} />{' '}
           <h1 className="sport text-4xl sm:text-5xl">Ready to crush your goals?</h1>
         </div>
+        {stats.portrait && (
+          <Link to="/campaign" aria-label="Campaign portrait" className="shrink-0">
+            <img src={stats.portrait} className="size-14 rounded-full border-2 border-lime" alt="" />
+          </Link>
+        )}
         <Link to="/profile" aria-label="Profile" className="shrink-0">
           <PlayerAvatar showBadge={false} stats={stats} name={user?.name} />
         </Link>
       </header>
-      <Card padding="lg" className="relative isolate overflow-hidden">
+      <Card padding="none" className="relative isolate overflow-hidden p-4 sm:p-7">
         <img
           src={athlete}
           alt=""
           className="absolute -z-10 right-0 top-0 w-full md:w-3/5 h-full object-cover opacity-55 md:opacity-90 mask-l-from-20%"
         />
-        <h2 className="text-xl font-semibold mb-4 drop-shadow-lg">
+        <h2 className="text-xl font-semibold mb-14 sm:mb-4 drop-shadow-lg">
           {stats.best ? 'Personal best · ' + stats.best + ' reps' : 'Ready for your next session?'}
         </h2>
-        <div className="flex flex-wrap gap-y-2">
+        <div className="workout-actions">
           <Link to="/workout" className="action">
             <Camera size={20} />
             Start Workout
           </Link>
-          <Link className="action secondary ml-2" to="/clash">
+          <Link className="action secondary" to="/clash">
             Ghost challenge
           </Link>
         </div>

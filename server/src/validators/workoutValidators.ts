@@ -1,7 +1,9 @@
 import { z } from 'zod';
 
 export const createWorkoutSchema = z.object({
-  clientSessionId: z.string().trim().min(4).max(128),
+  ownerId: z.string().regex(/^[a-f0-9]{24}$/i).optional(),
+  clientSessionId: z.string().trim().min(4).max(128).refine(id => !id.startsWith('journey-')),
+  campaignQuest: z.never().optional(),
   cameraCounted: z.boolean().optional(),
   ghostTarget: z
     .object({

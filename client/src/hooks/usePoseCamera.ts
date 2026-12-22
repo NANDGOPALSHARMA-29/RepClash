@@ -1,4 +1,4 @@
-import { prepareCachedRunner, startRunner } from '../lib/poseRunner';
+import { WorkoutTracker } from '../lib/poseRunner';
 import { cameraConstraints, setWidestZoom } from '../lib/cameraFraming';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -7,7 +7,8 @@ import {
   evaluatePoseVisibility,
 } from '../lib/poseDrawing';
 import {
-  chooseTier,
+  preferredTier,
+  rememberTier,
   lighterTier,
   PosePacer,
   profiles,
@@ -22,7 +23,6 @@ import type {
 
 // Keep a slow device on a lighter model for subsequent sets in this tab.
 let sessionTier: PoseTier | undefined;
-let lastLoadedTier: PoseTier | undefined;
 
 interface UsePoseCameraOptions {
   paused?: boolean;
@@ -53,22 +53,11 @@ function getCameraErrorMessage(err: unknown): string {
 
 export function usePoseCamera(options: UsePoseCameraOptions = {}) {
   const trackerRef = useRef<AbortController | null>(null);
-  const prepared = useRef<ReturnType<typeof prepareCachedRunner> | null>(null);
+  const [tracker] = useState(() => new WorkoutTracker());
   useEffect(() => {
-    const job = prepareCachedRunner(sessionTier ?? chooseTier(navigator));
-    prepared.current = job;
-    const release = () => {
-      if (prepared.current === job) {
-        prepared.current = null;
-        job.controller.abort();
-      }
-    };
-    const timer = window.setTimeout(release, 60000);
-    return () => {
-      window.clearTimeout(timer);
-      release();
-    };
-  }, []);
+    tracker.prepare(sessionTier ?? preferredTier(navigator));
+    return () => tracker.dispose();
+  }, [tracker]);
   const paused = useRef(options.paused);
   useEffect(() => {
     paused.current = options.paused;
@@ -83,17 +72,12 @@ export function usePoseCamera(options: UsePoseCameraOptions = {}) {
   const rafRef = useRef<number | null>(null);
   const lastVideoTimeRef = useRef<number>(-1);
   const lastUiUpdateRef = useRef<number>(0);
-  const frameCounterRef = useRef<{ count: number; windowStart: number }>({
-    count: 0,
-    windowStart: 0,
-  });
   const onLandmarksRef = useRef<LandmarksFrameHandler | undefined>(options.onLandmarks);
   const activeRunIdRef = useRef<number>(0);
 
   const [status, setStatus] = useState<CameraStatus>('idle');
   const [error, setError] = useState<string | null>(null);
   const [facingMode, setFacingMode] = useState<FacingMode>('user');
-  const [fps, setFps] = useState<number>(0);
   const [visibility, setVisibility] = useState<PoseVisibilitySummary>(() =>
     createEmptyVisibility(),
   );
@@ -124,15 +108,15 @@ export function usePoseCamera(options: UsePoseCameraOptions = {}) {
     }
     trackerRef.current?.abort();
     trackerRef.current = null;
+    tracker.releaseSoon();
     lastVideoTimeRef.current = -1;
-  }, []);
+  }, [tracker]);
 
   const stopCamera = useCallback(() => {
     activeRunIdRef.current += 1;
     stopTracks();
     setStatus('idle');
     setError(null);
-    setFps(0);
     setVisibility(createEmptyVisibility());
   }, [stopTracks]);
 
@@ -142,9 +126,7 @@ export function usePoseCamera(options: UsePoseCameraOptions = {}) {
       const runId = ++activeRunIdRef.current;
 
       stopTracks();
-      const job = prepared.current;
-      prepared.current = null;
-      const controller = job?.controller ?? new AbortController();
+      const controller = new AbortController();
       trackerRef.current = controller;
       setError(null);
       setStatus('requesting');
@@ -155,7 +137,7 @@ export function usePoseCamera(options: UsePoseCameraOptions = {}) {
           throw new Error('Camera API unavailable. Open REP-CLASH over HTTPS or localhost.');
         }
 
-        const tier = sessionTier ?? chooseTier(navigator);
+        const tier = sessionTier ?? preferredTier(navigator);
         const phone = window.matchMedia('(pointer: coarse)').matches;
         const orientation = window.matchMedia('(orientation: portrait)');
         const portrait = orientation.matches;
@@ -177,10 +159,10 @@ export function usePoseCamera(options: UsePoseCameraOptions = {}) {
               await track.applyConstraints(
                 cameraConstraints(tier, targetFacing, true, orientation.matches),
               );
-              if (!controller.signal.aborted) await setWidestZoom(track);
             } catch {
               // Keep the native feed on phones that cannot reconfigure a running track.
             }
+            if (!controller.signal.aborted) await setWidestZoom(track);
           };
           orientation.addEventListener?.('change', reframe, { signal: controller.signal });
           if (portrait !== orientation.matches) void reframe();
@@ -219,14 +201,10 @@ export function usePoseCamera(options: UsePoseCameraOptions = {}) {
           requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
         );
         if (cancelled()) return;
-        // A slower tier recommended for the next set may not be cached yet.
-        const modelTier = navigator.onLine ? tier : (lastLoadedTier ?? tier);
-        const warm = await job?.ready;
-        if (cancelled()) return;
-        const runner = warm ?? (await startRunner(modelTier, controller.signal));
+        const runner = await tracker.acquire(tier, controller.signal);
         if (!runner || cancelled()) return;
         const loadedTier = runner.tier;
-        lastLoadedTier = loadedTier;
+
         const effectiveTier = profiles[loadedTier].fps < profiles[tier].fps ? loadedTier : tier;
         sessionTier = effectiveTier;
         const pacer = new PosePacer(effectiveTier);
@@ -245,6 +223,7 @@ export function usePoseCamera(options: UsePoseCameraOptions = {}) {
           if (cancelled()) return;
           activeRunIdRef.current++;
           stopTracks();
+          tracker.dispose();
           interrupted.current?.();
           setError(getCameraErrorMessage(error));
           setStatus('error');
@@ -271,7 +250,10 @@ export function usePoseCamera(options: UsePoseCameraOptions = {}) {
             const landmarks = await runner!.detect(currentVideo, started);
             if (cancelled()) return;
             // Do not draw coordinates from a pre-rotation frame onto the new aspect ratio.
-            if (videoWidth !== currentVideo.videoWidth || videoHeight !== currentVideo.videoHeight) {
+            if (
+              videoWidth !== currentVideo.videoWidth ||
+              videoHeight !== currentVideo.videoHeight
+            ) {
               canvas.width = currentVideo.videoWidth;
               canvas.height = currentVideo.videoHeight;
               rafRef.current = requestAnimationFrame(schedule);
@@ -298,23 +280,24 @@ export function usePoseCamera(options: UsePoseCameraOptions = {}) {
             if (warmingUp) {
               // Warm-up never contributes a rep or skews the adaptive frame budget.
               warmingUp = false;
+              if (navigator.onLine && loadedTier !== tier) rememberTier(navigator, effectiveTier);
               window.clearTimeout(timeout);
-              frameCounterRef.current = { count: 0, windowStart: finished };
               lastUiUpdateRef.current = finished;
               setVisibility(summary);
               setStatus('ready');
             } else if (!paused.current) {
               onLandmarksRef.current?.(landmarks, started, summary);
-              if (pacer.record(finished - started)) sessionTier = lighterTier(effectiveTier);
-              frameCounterRef.current.count++;
-              const elapsed = finished - frameCounterRef.current.windowStart;
+              if (
+                pacer.record(finished - started) &&
+                sessionTier === effectiveTier &&
+                effectiveTier !== 'lite'
+              ) {
+                sessionTier = lighterTier(effectiveTier);
+                rememberTier(navigator, sessionTier);
+              }
               if (finished - lastUiUpdateRef.current >= 220) {
                 lastUiUpdateRef.current = finished;
-                setVisibility(summary);
-                if (elapsed >= 500) {
-                  setFps(Math.round((frameCounterRef.current.count * 1000) / elapsed));
-                  frameCounterRef.current = { count: 0, windowStart: finished };
-                }
+                setVisibility(prev => prev.guidance === summary.guidance ? prev : summary);
               }
             }
           }
@@ -327,12 +310,13 @@ export function usePoseCamera(options: UsePoseCameraOptions = {}) {
       } catch (err) {
         if (runId !== activeRunIdRef.current) return;
         stopTracks();
+        tracker.dispose();
         setError(getCameraErrorMessage(err));
         setStatus('error');
         setVisibility(createEmptyVisibility('Camera unavailable.'));
       }
     },
-    [facingMode, stopTracks],
+    [facingMode, stopTracks, tracker],
   );
 
   const switchCamera = useCallback(async () => {
@@ -347,8 +331,9 @@ export function usePoseCamera(options: UsePoseCameraOptions = {}) {
     return () => {
       activeRunIdRef.current += 1;
       stopTracks();
+      tracker.dispose();
     };
-  }, [stopTracks]);
+  }, [stopTracks, tracker]);
 
   return {
     videoRef,
@@ -356,7 +341,6 @@ export function usePoseCamera(options: UsePoseCameraOptions = {}) {
     status,
     error,
     facingMode,
-    fps,
     visibility,
     startCamera,
     stopCamera,

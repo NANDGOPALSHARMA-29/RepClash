@@ -55,10 +55,18 @@ const glyphs: Record<string, LucideIcon> = {
 };
 type Props = { stats: Progress };
 type Customize = Props & { equip: (selection: Equipment) => Promise<void> };
-function worn(stats: Progress, slot: keyof Equipment) {
+export type DisplayBadge = Pick<
+  Reward,
+  'key' | 'name' | 'icon' | 'color' | 'title' | 'rarity' | 'frame'
+>;
+type Look = {
+  badges: (DisplayBadge & { owned: boolean })[];
+  achievements: { equipment: Equipment };
+};
+function worn(stats: Look, slot: keyof Equipment) {
   return stats.badges.find((b) => b.owned && b.key === stats.achievements.equipment[slot]);
 }
-function Emblem({ item }: { item: Reward }) {
+export function Emblem({ item }: { item: DisplayBadge }) {
   const Icon = Object.hasOwn(glyphs, item.icon) ? glyphs[item.icon]! : Medal;
   return (
     <span aria-hidden className={'rep-medal ' + item.frame} style={{ color: item.color }}>
@@ -72,7 +80,11 @@ export function PlayerAvatar({
   stats,
   name,
   showBadge = true,
-}: { name?: string; showBadge?: boolean } & Props) {
+}: {
+  name?: string;
+  showBadge?: boolean;
+  stats: Look;
+}) {
   const frame = worn(stats, 'frame'),
     badge = worn(stats, 'badge');
   return (
@@ -82,7 +94,7 @@ export function PlayerAvatar({
     </div>
   );
 }
-export function PlayerTitle({ stats }: Props) {
+export function PlayerTitle({ stats }: { stats: Look }) {
   const title = worn(stats, 'title');
   return title ? (
     <div className="text-[11px] font-bold uppercase tracking-widest" style={{ color: title.color }}>

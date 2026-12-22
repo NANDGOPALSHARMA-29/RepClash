@@ -68,6 +68,16 @@ assert.deepEqual(
   ['Iron arms', 'Clean sweep'],
 );
 const combined = buildProgress([second], before, now);
+const previouslyOwned = buildProgress(
+  [first],
+  {
+    ...catalog,
+    achievements: { ...catalog.achievements, owned: reward.badges.map((b) => b.key) },
+  },
+  now,
+);
+assert.deepEqual(sessionRewards(previouslyOwned, second).badges, []);
+assert.equal(sessionRewards(before, set('tie', first.reps)).record, false);
 assert.equal(combined.xp, 225);
 assert.equal(before.xp, 85);
 assert.deepEqual(combined, buildProgress([first, second], catalog, now));

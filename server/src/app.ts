@@ -1,3 +1,4 @@
+import { campaignRouter } from './routes/campaignRoutes';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
@@ -8,6 +9,7 @@ import { env } from './config/env';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { authRouter } from './routes/authRoutes';
 import { workoutRouter } from './routes/workoutRoutes';
+import { playerRouter } from './routes/playerRoutes';
 
 export function createApp() {
   const app = express();
@@ -50,7 +52,9 @@ export function createApp() {
   });
 
   app.use('/api/auth', authRouter);
+  app.use('/api/campaign', campaignRouter);
   app.use('/api/workouts', workoutRouter);
+  app.use('/api/players', playerRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -86,6 +86,8 @@ test(
       assert.equal(board.leaders[0].points, 75);
       assert.equal(board.leaders[0].wins, 1);
       assert.equal(board.leaders[0].name, 'Player 0');
+      assert.equal(board.leaders[0].id, (await User.findById(ids[0])).publicId);
+      assert.ok(board.leaders.every((row) => row.id));
       assert.equal(board.leaders.at(-1).rank, 55);
       assert.equal(board.leaders.at(-1).points, 15);
       assert.ok(!JSON.stringify(board).includes('@example.org'));

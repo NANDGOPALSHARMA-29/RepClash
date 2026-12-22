@@ -1,5 +1,6 @@
 import { PlayerAvatar, PlayerTitle, BadgeCollection } from '../components/workout/Collection';
 import { PlayerPanel } from '../components/workout/Player';
+import { PlayerProfile } from './Players';
 import { Link } from 'react-router-dom';
 import { useOutletContext } from 'react-router-dom';
 import { Metrics, LoadStatus } from '../components/workout/Progress';
@@ -38,10 +39,7 @@ export function ProfilePage() {
         </p>
       </div>
 
-      <Card
-        padding="lg"
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-5"
-      >
+      <Card padding="lg">
         <div className="flex items-center gap-4 min-w-0">
           <PlayerAvatar stats={data.stats} name={user?.name} />
           <div className="min-w-0">
@@ -52,14 +50,9 @@ export function ProfilePage() {
             <p className="text-sm text-ink-muted truncate">{user ? user.email : 'Not signed in'}</p>
           </div>
         </div>
-        {user ? (
-          <Button variant="danger" size="sm" onClick={handleLogout}>
-            <LogOut className="h-4 w-4" />
-            Log out
-          </Button>
-        ) : null}
       </Card>
 
+      {user?.publicId && <PlayerProfile key={user.publicId} id={user.publicId} own />}
       <LoadStatus data={data} />
       {!data.loading && (
         <>
@@ -111,6 +104,23 @@ export function ProfilePage() {
           ) : null}
         </Card>
       </div>
+      {user && (
+        <section
+          aria-labelledby="danger-zone"
+          className="flex flex-col gap-4 rounded-2xl border border-status-danger/30 bg-status-danger/5 p-5 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div>
+            <h2 id="danger-zone" className="font-semibold text-status-danger">
+              Danger zone
+            </h2>
+            <p className="mt-1 text-sm text-ink-secondary">Sign out on this device.</p>
+          </div>
+          <Button variant="danger" onClick={handleLogout}>
+            <LogOut className="h-4 w-4" />
+            Log out
+          </Button>
+        </section>
+      )}
     </div>
   );
 }

@@ -1,3 +1,11 @@
+.workout-rotate-hint {
+  display: none;
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  .workout-rotate-hint {
+    display: block;
+  }
+}
 .workout-screen {
   --camera-insets: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right))
     max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));

@@ -9,7 +9,7 @@ export interface PostureGateResult {
   valid: boolean;
   rejectionReason: string | null;
   bodyAngle: number | null; // degrees from image horizontal axis (0° = horizontal, 90° = vertical)
-  bodyAlignmentAngle: number | null; // shoulder-hip-ankle angle (145–180° valid)
+  bodyAlignmentAngle: number | null; // shoulder-hip-ankle or shoulder-hip-knee angle
   visibilityStatus: VisibilityStatus;
   minVisibility: number;
   activeSide: PostureSide;
@@ -21,10 +21,10 @@ export interface SideChainLandmarks {
   elbow: NormalizedLandmark;
   wrist: NormalizedLandmark;
   hip: NormalizedLandmark;
-  ankle: NormalizedLandmark;
+  lowerAnchor: NormalizedLandmark;
   minVisibility: number;
   avgVisibility: number;
-  weakestLandmark: { name: string; score: number };
+  weakestLandmark: { name: string; score: number; required: number };
 }
 
 export function calculateAngle(
@@ -68,6 +68,7 @@ export function getLandmarkVisibility(lm: NormalizedLandmark | undefined): numbe
 export function readSideChainLandmarks(
   landmarks: NormalizedLandmark[],
   side: 'left' | 'right',
+  config = PUSHUP_CONFIG,
 ): SideChainLandmarks | null {
   const shoulder =
     landmarks[side === 'left' ? POSE_LANDMARK.LEFT_SHOULDER : POSE_LANDMARK.RIGHT_SHOULDER];
@@ -79,19 +80,27 @@ export function readSideChainLandmarks(
   const ankle =
     landmarks[side === 'left' ? POSE_LANDMARK.LEFT_ANKLE : POSE_LANDMARK.RIGHT_ANKLE];
 
-  if (!shoulder || !elbow || !wrist || !hip || !ankle) {
+  const knee = landmarks[side === 'left' ? POSE_LANDMARK.LEFT_KNEE : POSE_LANDMARK.RIGHT_KNEE];
+  // Prefer the full body line. A nearby phone may lose the foot at the frame edge.
+  const useKnee = getLandmarkVisibility(ankle) < config.minLandmarkVisibility &&
+    getLandmarkVisibility(knee) > getLandmarkVisibility(ankle);
+  const lowerAnchor = useKnee ? knee : ankle;
+  if (!shoulder || !elbow || !wrist || !hip || !lowerAnchor) {
     return null;
   }
 
-  const pairs: Array<[string, number]> = [
-    ['shoulder', getLandmarkVisibility(shoulder)],
-    ['elbow', getLandmarkVisibility(elbow)],
-    ['wrist', getLandmarkVisibility(wrist)],
-    ['hip', getLandmarkVisibility(hip)],
-    ['ankle', getLandmarkVisibility(ankle)],
+  const arm = config.minLandmarkVisibility;
+  const lower = config.minLowerBodyVisibility;
+  const pairs: Array<[string, number, number]> = [
+    ['shoulder', getLandmarkVisibility(shoulder), arm],
+    ['elbow', getLandmarkVisibility(elbow), arm],
+    ['wrist', getLandmarkVisibility(wrist), arm],
+    ['hip', getLandmarkVisibility(hip), lower],
+    [useKnee ? 'knee' : 'ankle', getLandmarkVisibility(lowerAnchor), lower],
   ];
   const scores = pairs.map(([, s]) => s);
-  const weakest = pairs.reduce((min, cur) => (cur[1] < min[1] ? cur : min));
+  // Rank by margin so a usable knee cannot hide an unreliable elbow.
+  const weakest = pairs.reduce((min, cur) => cur[1] - cur[2] < min[1] - min[2] ? cur : min);
 
   return {
     side,
@@ -99,10 +108,10 @@ export function readSideChainLandmarks(
     elbow,
     wrist,
     hip,
-    ankle,
+    lowerAnchor,
     minVisibility: Math.min(...scores),
     avgVisibility: scores.reduce((sum, v) => sum + v, 0) / scores.length,
-    weakestLandmark: { name: weakest[0], score: weakest[1] },
+    weakestLandmark: { name: weakest[0], score: weakest[1], required: weakest[2] },
   };
 }
 
@@ -126,12 +135,12 @@ export function isValidPushupPosition(
     };
   }
 
-  const leftChain = readSideChainLandmarks(landmarks, 'left');
-  const rightChain = readSideChainLandmarks(landmarks, 'right');
+  const leftChain = readSideChainLandmarks(landmarks, 'left', config);
+  const rightChain = readSideChainLandmarks(landmarks, 'right', config);
 
-  // Accept whichever side meets >= 0.50 visibility on shoulder, elbow, wrist, hip & ankle.
+  // Never mix arm and body landmarks from opposite sides.
   const validChains = [leftChain, rightChain].filter(
-    (c): c is SideChainLandmarks => c !== null && c.minVisibility >= config.minLandmarkVisibility,
+    (c): c is SideChainLandmarks => c !== null && c.weakestLandmark.score >= c.weakestLandmark.required,
   );
 
   if (validChains.length === 0) {
@@ -140,7 +149,7 @@ export function isValidPushupPosition(
       .sort((a, b) => b.avgVisibility - a.avgVisibility)[0];
     const bestVis = bestChain?.minVisibility ?? 0;
     const reason = bestChain
-      ? `Low visibility: ${bestChain.weakestLandmark.name} ${Math.round(bestChain.weakestLandmark.score * 100)}% (< ${Math.round(config.minLandmarkVisibility * 100)}%)`
+      ? `Low visibility: ${bestChain.weakestLandmark.name} ${Math.round(bestChain.weakestLandmark.score * 100)}% (< ${Math.round(bestChain.weakestLandmark.required * 100)}%)`
       : PUSHUP_MESSAGES.positionBody;
 
     return {
@@ -161,8 +170,8 @@ export function isValidPushupPosition(
   );
   const chosen = validChains[0];
 
-  const bodyAngle = calculateHorizontalAngle(chosen.shoulder, chosen.ankle);
-  const bodyAlignmentAngle = calculateAngle(chosen.shoulder, chosen.hip, chosen.ankle);
+  const bodyAngle = calculateHorizontalAngle(chosen.shoulder, chosen.lowerAnchor);
+  const bodyAlignmentAngle = calculateAngle(chosen.shoulder, chosen.hip, chosen.lowerAnchor);
   const minVisibility = Number(chosen.minVisibility.toFixed(2));
 
   // Basic standing protection: reject clearly vertical postures (> 45° from horizontal).
@@ -178,7 +187,7 @@ export function isValidPushupPosition(
     };
   }
 
-  // Flexible straight-body alignment check: 145°–180°.
+  // Check the visible body line independently of elbow movement.
   if (
     bodyAlignmentAngle < config.bodyAlignmentMin ||
     bodyAlignmentAngle > config.bodyAlignmentMax

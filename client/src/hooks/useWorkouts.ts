@@ -22,8 +22,10 @@ export function useWorkouts() {
   const reload = () => setRevision((v) => v + 1);
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
     async function load() {
       const local = await listLocalWorkouts(userId).catch(() => null);
+      if (!active) return;
       const cached = local ?? [];
       const fallback = {
         missionPlans: cachedPlans(),
@@ -32,10 +34,12 @@ export function useWorkouts() {
       };
       try {
         if (!navigator.onLine) throw new Error();
+        const options = { timeout: 10000, signal: controller.signal };
         const [list, totals] = await Promise.all([
-          api.get<{ workouts: WorkoutSession[] }>('/workouts', { timeout: 10000 }),
-          api.get<HistoryStats>('/workouts/stats', { timeout: 10000 }).catch(() => null),
+          api.get<{ workouts: WorkoutSession[] }>('/workouts', options),
+          api.get<HistoryStats>('/workouts/stats', options).catch(() => null),
         ]);
+        if (!active) return;
         const remote = list.data.workouts.map((w) => ({ ...w, syncStatus: 'synced' as const }));
         const ids = new Set(remote.map((w) => w.clientSessionId));
         const pending = cached.filter(
@@ -79,6 +83,7 @@ export function useWorkouts() {
     window.addEventListener('online', reload);
     return () => {
       active = false;
+      controller.abort();
       window.removeEventListener('workouts-synced', reload);
       window.removeEventListener('online', reload);
     };

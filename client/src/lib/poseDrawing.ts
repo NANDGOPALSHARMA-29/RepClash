@@ -73,6 +73,7 @@ export function createEmptyVisibility(
 export function evaluatePoseVisibility(
   landmarks: NormalizedLandmark[] | null,
   threshold = MIN_VISIBILITY,
+  lower = PUSHUP_CONFIG.minLowerBodyVisibility,
 ): PoseVisibilitySummary {
   if (!landmarks || landmarks.length === 0) {
     return createEmptyVisibility(PUSHUP_MESSAGES.positionBody);
@@ -94,9 +95,9 @@ export function evaluatePoseVisibility(
   const shouldersVisible = isVisible(lS, threshold) || isVisible(rS, threshold);
   const elbowsVisible = isVisible(lE, threshold) || isVisible(rE, threshold);
   const wristsVisible = isVisible(lW, threshold) || isVisible(rW, threshold);
-  const hipsVisible = isVisible(lH, threshold) || isVisible(rH, threshold);
-  const kneesVisible = isVisible(lK, threshold) || isVisible(rK, threshold);
-  const anklesVisible = isVisible(lA, threshold) || isVisible(rA, threshold);
+  const hipsVisible = isVisible(lH, lower) || isVisible(rH, lower);
+  const kneesVisible = isVisible(lK, lower) || isVisible(rK, lower);
+  const anklesVisible = isVisible(lA, lower) || isVisible(rA, lower);
 
   // Reject front-facing orientation: require side-view (~90°) camera angle only.
   const facingCamera =
@@ -110,17 +111,17 @@ export function evaluatePoseVisibility(
     isVisible(lS, threshold) &&
     isVisible(lE, threshold) &&
     isVisible(lW, threshold) &&
-    isVisible(lH, threshold) &&
-    isVisible(lA, threshold);
+    isVisible(lH, lower) &&
+    (isVisible(lA, lower) || isVisible(lK, lower));
   const rightChainComplete =
     isVisible(rS, threshold) &&
     isVisible(rE, threshold) &&
     isVisible(rW, threshold) &&
-    isVisible(rH, threshold) &&
-    isVisible(rA, threshold);
+    isVisible(rH, lower) &&
+    (isVisible(rA, lower) || isVisible(rK, lower));
 
-  const leftMin = Math.min(score(lS), score(lE), score(lW), score(lH), score(lA));
-  const rightMin = Math.min(score(rS), score(rE), score(rW), score(rH), score(rA));
+  const leftMin = Math.min(score(lS), score(lE), score(lW), score(lH), isVisible(lA, lower) ? score(lA) : score(lK));
+  const rightMin = Math.min(score(rS), score(rE), score(rW), score(rH), isVisible(rA, lower) ? score(rA) : score(rK));
 
   let activeSide: 'left' | 'right' | 'none' = 'none';
   if (!facingCamera) {
@@ -144,7 +145,9 @@ export function evaluatePoseVisibility(
 
   const upperBodyReady = shouldersVisible && elbowsVisible && wristsVisible;
   const readyForTracking = !facingCamera && (leftChainComplete || rightChainComplete);
-  const fullBodyReady = readyForTracking && kneesVisible;
+  const fullBodyReady = readyForTracking && (activeSide === 'left'
+    ? isVisible(lK, lower) && isVisible(lA, lower)
+    : isVisible(rK, lower) && isVisible(rA, lower));
   const viewMode = readyForTracking ? 'side' : 'unknown';
 
   const guidance = facingCamera

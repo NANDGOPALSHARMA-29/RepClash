@@ -4,6 +4,8 @@ import type { PoseTier } from './posePerformance';
 const CACHE = 'pose-assets-v1';
 const ROOT = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker';
 export function modelUrl(tier: PoseTier) {
+  const custom = import.meta.env.VITE_POSE_MODEL_URL;
+  if (custom) return new URL(custom, self.location.origin).href;
   const name = 'pose_landmarker_' + tier;
   return ROOT + '/' + name + '/float16/1/' + name + '.task';
 }
@@ -18,7 +20,6 @@ async function read(url: string) {
 }
 
 export async function cachedTier(preferred: PoseTier) {
-  if (import.meta.env.VITE_POSE_MODEL_URL) return;
   if (await read(modelUrl(preferred))) return preferred;
   if (!navigator.onLine) {
     for (const tier of ['lite', 'full', 'heavy'] as const) {
@@ -30,6 +31,23 @@ export async function cachedTier(preferred: PoseTier) {
 // Works in a worker, during the first service-worker install and in local development.
 export async function modelBytes(tier: PoseTier) {
   const url = modelUrl(tier);
+  // Recheck storage under the lock if two workout tabs start on a fresh device.
+  let acquired = false;
+  try {
+    if (navigator.locks?.request) {
+      return await navigator.locks.request('rep-clash:pose-download:' + url, () => {
+        acquired = true;
+        return readOrDownload(url);
+      });
+    }
+  } catch (error) {
+    // Restricted browsers may deny locks. Do not retry a failed download here.
+    if (acquired) throw error;
+  }
+  return readOrDownload(url);
+}
+
+async function readOrDownload(url: string) {
   const cached = await read(url);
   if (cached) {
     try {
@@ -40,7 +58,8 @@ export async function modelBytes(tier: PoseTier) {
     }
   }
   const response = await fetch(url);
-  if (!response.ok) throw new Error('Pose model download failed. Check your connection and retry.');
+  if (response.status !== 200 || response.headers.get('content-type')?.includes('text/html'))
+    throw new Error('Pose model download failed. Check your connection and retry.');
   const data = new Uint8Array(await response.arrayBuffer());
   if (!data.length) throw new Error('Empty pose model. Please retry.');
   try {

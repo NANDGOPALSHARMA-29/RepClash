@@ -26,6 +26,29 @@ export function lighterTier(tier: PoseTier): PoseTier {
   return tier === 'heavy' ? 'full' : 'lite';
 }
 
+// Scope the measured limit to the original hardware tier. Data saver always wins.
+const preference = 'rep-clash:pose:v1:';
+export function preferredTier(device: DeviceHints): PoseTier {
+  const base = chooseTier(device);
+  try {
+    const measured = localStorage.getItem(preference + base);
+    if (measured === 'lite' || (measured === 'full' && base === 'heavy')) return measured;
+  } catch {
+    // Storage can be disabled.
+  }
+  return base;
+}
+
+export function rememberTier(device: DeviceHints, tier: PoseTier) {
+  const base = chooseTier(device);
+  if (profiles[tier].fps >= profiles[base].fps) return;
+  try {
+    localStorage.setItem(preference + base, tier);
+  } catch {
+    // The current session still uses its adaptive frame budget.
+  }
+}
+
 // Pace inference independently of preview refresh. Leave time for UI and camera rendering.
 export class PosePacer {
   private due = 0;

@@ -269,7 +269,7 @@ export async function initializeAchievements() {
   );
 }
 let cache: { items: Definition[]; expires: number } | undefined;
-async function catalog() {
+export async function catalog() {
   if (cache && cache.expires > Date.now()) return cache.items;
   const rows = await Achievement.find({ active: true }).sort({ order: 1, key: 1 }).lean();
   const items: Definition[] = [];

@@ -1,3 +1,5 @@
+import { useAuth } from '../context/AuthContext';
+import { CameraCycles, type Quest } from '../lib/campaign';
 import { ghostReps, type RecordSet } from '../lib/playerProgress';
 import './workoutScreen.css';
 import { useLocation } from 'react-router-dom';
@@ -81,7 +83,10 @@ export function WorkoutPage() {
     void container.current?.requestFullscreen?.().catch(() => {});
   }
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const quest: Quest | undefined = useLocation().state?.quest;
   const ghost: RecordSet | undefined = useLocation().state?.ghost;
+  const proof = useRef(new CameraCycles());
   const activeMs = useRef(0);
   const segmentStart = useRef(0);
   const detectorRef = useRef<PushUpDetector | null>(null);
@@ -96,22 +101,28 @@ export function WorkoutPage() {
   const [pushUp, setPushUp] = useState<PushUpSnapshot>(INITIAL_PUSHUP_SNAPSHOT);
 
   const handleLandmarks = useCallback<LandmarksFrameHandler>((landmarks, timestampMs) => {
-    if (!countingActiveRef.current) return;
+    if (!countingActiveRef.current || timestampMs < segmentStart.current) return;
     if (!detectorRef.current) {
       detectorRef.current = new PushUpDetector();
     }
 
     // Always route through PushUpDetector so posture gate runs on every frame.
     const snap = detectorRef.current.update(landmarks, timestampMs);
+    if (quest) proof.current.observe(snap, activeMs.current + timestampMs - segmentStart.current);
     const keyChanged = snap.reps !== lastRepsRef.current || snap.state !== lastStateRef.current;
 
     if (keyChanged || timestampMs - lastUiUpdateRef.current >= 140) {
       lastUiUpdateRef.current = timestampMs;
       lastRepsRef.current = snap.reps;
       lastStateRef.current = snap.state;
-      setPushUp(snap);
+      // Pose coordinates change every frame. Only repaint the React overlay
+      // when the counter, status or instructions actually change.
+      setPushUp(prev =>
+        prev.reps === snap.reps && prev.postureValid === snap.postureValid &&
+        prev.postureArmed === snap.postureArmed && prev.message === snap.message ? prev : snap,
+      );
     }
-  }, []);
+  }, [quest]);
 
   const {
     videoRef,
@@ -131,6 +142,14 @@ export function WorkoutPage() {
     },
   });
 
+  // Only a deliberate campaign launch should open the camera automatically.
+  const launchCamera = useEffectEvent(() => { void startCamera(); });
+  useEffect(() => {
+    if (!quest) return;
+    const launch = window.setTimeout(launchCamera, 0);
+    return () => window.clearTimeout(launch);
+  }, [quest]);
+
   const handleStartOrResume = () => {
     if (!detectorRef.current) {
       detectorRef.current = new PushUpDetector();
@@ -145,10 +164,14 @@ export function WorkoutPage() {
   };
 
   const handlePause = () => {
+    if (!countingActiveRef.current || !detectorRef.current) return;
     activeMs.current += performance.now() - segmentStart.current;
     countingActiveRef.current = false;
+    // Never join a descent from one camera segment to a later ascent.
+    const snapshot = detectorRef.current.pause();
+    proof.current.observe(snapshot, activeMs.current);
     setRunState('paused');
-    setPushUp((prev) => ({ ...prev, message: 'Paused' }));
+    setPushUp(snapshot);
   };
 
   const handleEndWorkout = () => {
@@ -167,8 +190,11 @@ export function WorkoutPage() {
 
     navigate('/workout/summary', {
       state: {
+        quest,
+        cycles: quest ? proof.current.cycles : undefined,
         ghost,
         draftSession: {
+          ownerId: user?.id,
           clientSessionId: createClientSessionId(),
           cameraCounted: finalReps > 0,
           ghostTarget: ghost,
@@ -185,7 +211,7 @@ export function WorkoutPage() {
     const seconds = Math.floor(
       (activeMs.current + performance.now() - segmentStart.current) / 1000,
     );
-    if (ghost && seconds >= ghost.duration) {
+    if ((quest && pushUp.reps >= quest.remaining) || (ghost && seconds >= ghost.duration)) {
       handleEndWorkout();
       return;
     }
@@ -224,6 +250,12 @@ export function WorkoutPage() {
       data-live={ready || loading}
       className="workout-screen flex flex-col gap-3 h-[calc(100svh-11rem)] lg:h-[calc(100svh-4rem)] min-h-[370px]"
     >
+      {quest && (
+        <div className="workout-ghost flex justify-between rounded-xl bg-lime-dim p-2 text-sm font-bold">
+          <span>{quest.name}</span>
+          <span className="text-lime">{pushUp.reps} / {quest.remaining} reps</span>
+        </div>
+      )}
       {ghost && (
         <div className="workout-ghost flex justify-between items-center px-3 py-2 rounded-xl bg-lime-dim text-xs sm:text-base font-bold tabular-nums">
           <span>
@@ -263,7 +295,7 @@ export function WorkoutPage() {
               />
               <h1 className="sport text-4xl sm:text-5xl">Set up your camera</h1>
               <p className="text-ink-secondary text-sm leading-relaxed mt-3">
-                Turn your phone sideways for a wider view. Prop your device near floor level, facing
+                Turn your phone sideways for 16:9 framing. Prop your device near floor level, facing
                 your side at 90°. Move back until your head, hands and feet fit in the frame. Use
                 good lighting.
               </p>
@@ -279,7 +311,8 @@ export function WorkoutPage() {
           </div>
         )}
         {loading && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6 gap-4 bg-canvas/75">
+          <div className={'absolute inset-x-0 flex items-center justify-center text-center p-3 gap-3 ' +
+            (status === 'requesting' ? 'inset-y-0 flex-col bg-canvas' : 'bottom-0 bg-black/70 text-sm')}>
             <Loader2 className="animate-spin text-lime" size={32} />
             <p role="status">
               {status === 'requesting'
@@ -362,6 +395,13 @@ export function WorkoutPage() {
                 </button>
               </div>
             </div>
+            {!tracking && !paused && (
+              <p className="workout-rotate-hint absolute inset-x-0 top-14 text-center pointer-events-none">
+                <span className="rounded-full bg-black/75 px-3 py-1.5 text-xs font-semibold">
+                  Turn phone sideways for 16:9
+                </span>
+              </p>
+            )}
             <div className="workout-reps absolute left-4 sm:left-8 bottom-20 drop-shadow-[0_2px_5px_black]">
               <b
                 key={pushUp.reps}
@@ -415,6 +455,7 @@ export function WorkoutPage() {
                   if (!window.confirm('Reset your reps and timer?')) return;
                   countingActiveRef.current = false;
                   detectorRef.current?.reset();
+                  proof.current = new CameraCycles();
                   lastRepsRef.current = 0;
                   lastStateRef.current = 'WAITING_FOR_PLANK';
                   activeMs.current = 0;

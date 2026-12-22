@@ -5,6 +5,7 @@ import { Shield, RefreshCw, ArrowUp, ArrowDown, ChevronRight, Trophy } from 'luc
 import { api } from '../lib/api';
 import { useIndiaDay } from '../hooks/useIndiaDay';
 import { Card } from '../components/ui/Card';
+import { FindPlayers } from './Players';
 type Tier = { index: number; name: string; description: string; color: string };
 type Board = {
   start: string;
@@ -24,6 +25,7 @@ type Board = {
   };
   previous?: { tier: number; nextTier: number; points: number; rank: number; start: string } | null;
   leaders: {
+    id: string;
     rank: number;
     name: string;
     points: number;
@@ -143,16 +145,20 @@ function Standings({ board, select }: { board: Board; select: (tier: number) => 
             </p>
           ) : (
             <ol className="divide-y divide-line">
-              {leaders.map((r, i) => (
+              {leaders.map((r) => (
                 <li
-                  key={i}
+                  key={r.id}
                   className={
-                    'flex items-center px-4 py-3 gap-3 tabular-nums ' +
+                    'group relative flex items-center px-3 sm:px-4 py-3 gap-2 sm:gap-3 tabular-nums hover:bg-white/5 focus-within:ring-2 focus-within:ring-inset focus-within:ring-lime ' +
                     (r.self ? 'bg-lime-dim text-lime' : '')
                   }
                 >
                   <b className={'min-w-7 ' + (r.rank <= 3 ? 'text-amber-300' : '')}>#{r.rank}</b>
-                  <div className="min-w-0 grow">
+                  <Link
+                    className="min-w-0 grow group-hover:text-lime focus-visible:text-lime after:absolute after:inset-0"
+                    aria-label={r.self ? 'View your profile' : 'View profile for ' + r.name}
+                    to={r.self ? '/profile' : '/players/' + r.id}
+                  >
                     <p className="font-semibold truncate" title={r.name}>
                       {r.name}
                       {r.self ? ' · You' : ''}
@@ -160,7 +166,7 @@ function Standings({ board, select }: { board: Board; select: (tier: number) => 
                     <p className="text-[11px] text-ink-secondary">
                       {r.days}d · {r.missions} missions · {r.wins} wins
                     </p>
-                  </div>
+                  </Link>
                   {r.movement > 0 ? (
                     <ArrowUp aria-label="Promotion zone" size={16} className="text-lime shrink-0" />
                   ) : r.movement < 0 ? (
@@ -171,6 +177,11 @@ function Standings({ board, select }: { board: Board; select: (tier: number) => 
                     />
                   ) : null}
                   <b className="text-sm whitespace-nowrap">{r.points} LP</b>
+                  <ChevronRight
+                    aria-hidden="true"
+                    size={16}
+                    className="shrink-0 text-ink-secondary group-hover:text-lime"
+                  />
                 </li>
               ))}
             </ol>
@@ -213,7 +224,7 @@ function Standings({ board, select }: { board: Board; select: (tier: number) => 
         </summary>
         <div className="space-y-3 mt-4 text-ink-secondary leading-relaxed">
           <p>
-            Earn {rules.active} LP per active day and {rules.mission} LP for each daily mission
+            Earn {rules.active} LP per active day and {rules.mission} LP for each daily goal on Home
             completed with qualifying workouts. Beat your personal best in a full Ghost race for
             another {rules.win} LP once per day.
           </p>
@@ -288,6 +299,7 @@ export function LeaderboardPage() {
           <RefreshCw size={18} />
         </button>
       </div>
+      <FindPlayers />
       {error ? (
         <p role="alert">Rankings unavailable. Refresh to try again.</p>
       ) : !board ? (

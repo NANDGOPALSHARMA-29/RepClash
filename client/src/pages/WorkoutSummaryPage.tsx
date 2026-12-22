@@ -1,13 +1,15 @@
+import type { Outcome, Quest } from '../lib/campaign';
 import { INDIA_ZONE } from '../lib/indiaTime';
 import { useWorkouts } from '../hooks/useWorkouts';
 import { sessionRewards, type RecordSet, REP_XP } from '../lib/playerProgress';
 import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Calendar, Gauge, Loader2, RotateCcw, Save, Timer, Trophy } from 'lucide-react';
-import { Badge } from '../components/ui/Badge';
+import { Loader2, RotateCcw, Save, Trophy } from 'lucide-react';
+import { BrandMark } from '../components/ui/BrandMark';
+import { BadgeReveal } from '../components/workout/BadgeReveal';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
-import { StatTile } from '../components/ui/StatTile';
+import { ShareResult } from '../components/workout/ShareResult';
 import { useAuth } from '../context/AuthContext';
 import { markWorkoutSynced, saveLocalWorkout } from '../db/indexedDB';
 import { api, getApiErrorMessage } from '../lib/api';
@@ -15,6 +17,7 @@ import { formatDuration, formatRpm } from '../lib/format';
 import type { WorkoutSession, WorkoutEvidence } from '../types/workout';
 
 interface DraftSession extends WorkoutEvidence {
+  ownerId: string;
   clientSessionId: string;
   reps: number;
   duration: number;
@@ -30,6 +33,8 @@ export function WorkoutSummaryPage() {
   const ghost: RecordSet | undefined = location.state?.ghost;
   const draft = (location.state as { draftSession?: DraftSession } | null)?.draftSession;
 
+  const quest: Quest | undefined = location.state?.quest;
+  const [effort, setEffort] = useState('steady');
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const mounted = useRef(false);
@@ -39,7 +44,7 @@ export function WorkoutSummaryPage() {
       mounted.current = false;
     };
   }, []);
-  if (!draft) {
+  if (!draft || draft.ownerId !== user?.id) {
     return (
       <div className="max-w-md mx-auto py-12 text-center space-y-5">
         <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-raised border border-line text-ink-muted">
@@ -67,6 +72,24 @@ export function WorkoutSummaryPage() {
     if (!draft || saving) return;
     setSaving(true);
     setFeedback(null);
+
+    if (quest) {
+      if (!draft.reps) {
+        navigate('/campaign', { replace: true });
+        return;
+      }
+      try {
+        const { data } = await api.post<Outcome>('/campaign/complete', {
+          attempt: quest.attempt, cycles: location.state.cycles, duration: draft.duration, effort,
+        }, { timeout: 15000 });
+        window.dispatchEvent(new Event('workout-saved'));
+        if (mounted.current) navigate('/campaign', { replace: true, state: { outcome: data } });
+      } catch (err) {
+        setSaving(false);
+        setFeedback(getApiErrorMessage(err));
+      }
+      return;
+    }
 
     const localRecord: WorkoutSession = {
       id: draft.clientSessionId,
@@ -118,45 +141,114 @@ export function WorkoutSummaryPage() {
     minute: '2-digit',
   });
 
+  const duration = formatDuration(draft.duration);
+  const repXp = draft.reps * REP_XP;
+  const xp = reward?.xp ?? repXp;
+  const best = !draft.reps
+    ? 'No valid reps this time'
+    : !reward
+      ? history.loading
+        ? 'Checking personal best…'
+        : 'Session already recorded'
+      : history.error
+        ? 'Personal best needs synced history'
+        : reward.record
+          ? history.stats.best
+            ? 'New personal best!   +' + (draft.reps - history.stats.best) + ' reps'
+            : 'First personal best!'
+          : draft.reps === history.stats.best
+            ? 'Personal best matched!'
+            : 'Personal best · ' + history.stats.best + ' reps';
+  const badges = reward?.badges ?? [];
+  const loading = history.loading && draft.reps > 0;
+
   return (
     <div className="max-w-2xl mx-auto space-y-5">
       <div className="flex items-center justify-between gap-2">
-        <Link
-          to="/dashboard"
-          className="inline-flex items-center gap-1.5 text-sm text-ink-secondary hover:text-ink transition-colors"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Dashboard
-        </Link>
-        <Badge tone="lime">{saving ? 'Saving…' : 'Ready to Save'}</Badge>
-      </div>
-      <Card highlight padding="lg" className="text-center">
-        <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-lime-dim border border-lime-border text-lime mb-3">
-          <Trophy className="h-6 w-6" />
-        </div>
-        <h1 className="font-display text-3xl sm:text-4xl font-extrabold uppercase tracking-tight text-ink">
-          Session Complete
-        </h1>
-
-        <div className="mt-5 font-display text-8xl font-extrabold leading-none text-lime tabular-nums">
-          {draft.reps}
-        </div>
-        <p className="mt-1 text-xs uppercase tracking-widest text-ink-secondary">
-          Push-ups · +{draft.reps} reps toward your volume
+        <h1 className="sport text-3xl sm:text-4xl">Workout complete</h1>
+        <p className="text-xs text-ink-secondary text-right">
+          {datePart} · {timePart} IST
         </p>
-      </Card>
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <StatTile label="Duration" value={formatDuration(draft.duration)} icon={Timer} />
-        <StatTile
-          label="Avg Pace"
-          value={draft.duration ? formatRpm(draft.reps, draft.duration) : '—'}
-          sublabel="Reps per minute"
-          icon={Gauge}
-        />
-        <StatTile label="Completed" value={datePart} sublabel={timePart + ' IST'} icon={Calendar} />
       </div>
+      <section className="relative isolate overflow-hidden rounded-3xl border border-lime-border bg-gradient-to-br from-[#253618] via-[#121a10] to-[#0b0e0c] p-5 sm:p-7">
+        <div
+          aria-hidden
+          className="absolute -right-40 -top-28 size-96 rounded-full -z-10 opacity-60"
+          style={{
+            background:
+              'repeating-radial-gradient(circle, transparent 0 12px, #c6ff3d24 12px 13px)',
+          }}
+        />
+        <div className="flex items-center justify-between gap-2">
+          <BrandMark />
+          {reward?.level && (
+            <span className="text-xs rounded-full px-3 py-1 bg-lime text-canvas font-bold">
+              Level up · {reward.level}
+            </span>
+          )}
+        </div>
+        <div className="flex items-end justify-between gap-3 my-4">
+          <div className="min-w-0">
+            <p className="sport text-lime text-[clamp(4rem,20vw,8rem)] leading-none break-all">
+              {draft.reps}
+            </p>
+            <p className="text-xs font-bold uppercase tracking-widest">Valid reps</p>
+          </div>
+          <div className="text-right pb-0.5">
+            <p className="sport text-[clamp(2rem,9vw,4rem)] leading-none">+{xp.toLocaleString()}</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-ink-secondary">
+              {loading ? 'Rep XP' : 'XP earned'}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 text-lime font-semibold text-sm" role="status">
+          <Trophy size={18} />
+          {best}
+        </div>
+        <div className="mt-5 pt-4 border-t border-white/15 flex justify-between text-xs sm:text-sm text-ink-secondary gap-2 flex-wrap">
+          <span>{duration} elapsed</span>
+          <span>
+            {draft.duration
+              ? formatRpm(draft.reps, draft.duration) + ' reps/min'
+              : 'Pace unavailable'}
+          </span>
+          <span>+{repXp} rep XP</span>
+        </div>
+      </section>
 
+      {loading && (
+        <p role="status" className="flex items-center gap-2 text-sm text-ink-secondary">
+          <Loader2 size={16} className="animate-spin" />
+          Checking rewards…
+        </p>
+      )}
+      {reward && draft.reps > 0 && (
+        <>
+          {history.error && (
+            <p className="text-xs text-status-warn">
+              Rewards are estimated from available workouts. Sync to confirm.
+            </p>
+          )}
+          {badges.length > 0 && <BadgeReveal badges={badges} />}
+          {location.state?.quest && (
+            <Card>
+              <b>{location.state.quest.name}</b>
+              <p>{draft.reps >= location.state.quest.remaining
+                ? 'Goal reached! Save to update your campaign.'
+                : 'Save your progress and rest whenever you need.'}</p>
+              <label className="block text-sm mt-3">How did this set feel?
+                <select value={effort} onChange={e => setEffort(e.target.value)}
+                  className="ml-2 p-2 rounded-lg bg-surface-raised">
+                  <option value="steady">Steady</option>
+                  <option value="comfortable">Comfortable</option>
+                  <option value="tired">I need rest</option>
+                </select>
+              </label>
+              <p className="text-xs mt-2 text-ink-secondary">Save online to verify movement angles and timing. No video is sent.</p>
+            </Card>
+          )}
+        </>
+      )}
       {ghost && (
         <Card className="text-center">
           <h2 className="sport text-3xl">
@@ -176,32 +268,29 @@ export function WorkoutSummaryPage() {
           </Link>
         </Card>
       )}
-      {draft.reps > 0 && (
-        <Card highlight role="status" className="space-y-2 text-center">
-          <p className="text-xs text-ink-secondary">Rewards when you save</p>
-          <h2 className="sport text-4xl text-lime">
-            {reward?.level && 'Level ' + reward.level + ' · '}+{reward?.xp ?? draft.reps * REP_XP}{' '}
-            {reward ? 'XP' : 'rep XP'}
-          </h2>
-          {reward?.record && <b>New personal best!</b>}
-          {reward?.missions.map((m) => (
-            <p key={m.name}>
-              {m.name} · +{m.xp} XP
-            </p>
-          ))}
-          {reward?.badges.map((b) => (
-            <p key={b.name} className="text-lime">
-              Unlock badge · {b.name}
-            </p>
-          ))}
-        </Card>
-      )}
       {feedback && (
         <p role="alert" className="text-sm text-center text-status-warn">
           {feedback}
         </p>
       )}
-      <div className="grid sm:grid-cols-2 gap-3">
+      <div className="space-y-3">
+        {reward && draft.reps > 0 && !saving && (
+          <ShareResult
+            result={{
+              reps: draft.reps,
+              date: datePart,
+              duration,
+              xp,
+              best,
+              badges: badges.map((b) => b.name),
+            }}
+          />
+        )}
+        {badges.length > 0 && (
+          <p className="text-xs text-center text-ink-secondary">
+            Save this workout to keep your new badges and titles.
+          </p>
+        )}
         <Button size="lg" fullWidth disabled={saving} onClick={() => void handleSaveSession()}>
           {saving ? (
             <Loader2 className="h-4.5 w-4.5 animate-spin" />
@@ -210,16 +299,13 @@ export function WorkoutSummaryPage() {
           )}
           {saving ? 'Saving…' : 'Save & Done'}
         </Button>
-        <Link to="/history" className="action secondary">
-          View Workout History
-        </Link>
-        <Link
-          className="inline-flex items-center justify-center gap-2 text-lime py-3 sm:col-span-2"
-          to="/workout"
-        >
-          <RotateCcw size={16} />
-          New Workout
-        </Link>
+        {feedback && quest && <Link className="action secondary" to="/campaign">Back to map</Link>}
+        {!location.state?.quest && (
+          <Link className="flex items-center justify-center gap-2 text-lime py-3" to="/workout">
+            <RotateCcw size={16} />
+            New Workout
+          </Link>
+        )}
       </div>
     </div>
   );

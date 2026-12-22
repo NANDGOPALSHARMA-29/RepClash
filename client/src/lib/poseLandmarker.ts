@@ -2,7 +2,24 @@ import { modelBytes } from './poseAssets';
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision';
 import { lighterTier, type PoseTier } from './posePerformance';
 
-const DEFAULT_WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm';
+import script from '@mediapipe/tasks-vision/vision_wasm_internal.js?url';
+import binary from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url';
+import moduleScript from '@mediapipe/tasks-vision/vision_wasm_module_internal.js?url';
+import moduleBinary from '@mediapipe/tasks-vision/vision_wasm_module_internal.wasm?url';
+
+// Software WebGL can take longer than the frame timeout on larger models.
+function hasFastWebGL() {
+  try {
+    const gl = new OffscreenCanvas(1, 1).getContext('webgl2', {
+      failIfMajorPerformanceCaveat: true,
+    });
+    if (!gl) return false;
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 // Loaded only on the workout route.
 export async function createTracker(
@@ -10,26 +27,30 @@ export async function createTracker(
   cancelled: () => boolean,
   useModule = false,
 ) {
-  const vision = await FilesetResolver.forVisionTasks(
-    import.meta.env.VITE_MEDIAPIPE_WASM_URL || DEFAULT_WASM_URL,
-    useModule,
-  );
+  const override = import.meta.env.VITE_MEDIAPIPE_WASM_URL;
+  const vision = override
+    ? await FilesetResolver.forVisionTasks(override, useModule)
+    : {
+        wasmLoaderPath: new URL(useModule ? moduleScript : script, self.location.origin).href,
+        wasmBinaryPath: new URL(useModule ? moduleBinary : binary, self.location.origin).href,
+      };
   const customModel = import.meta.env.VITE_POSE_MODEL_URL;
+  const preferCPU = useModule && (preferred === 'lite' || !hasFastWebGL());
   let tier = preferred;
   while (!cancelled()) {
     let asset;
     try {
-      asset = customModel
-        ? { modelAssetPath: customModel }
-        : { modelAssetBuffer: await modelBytes(tier) };
+      asset = { modelAssetBuffer: await modelBytes(tier) };
     } catch (error) {
-      if (tier === 'lite') throw error;
+      if (customModel || tier === 'lite') throw error;
       tier = lighterTier(tier);
       continue;
     }
     // Keep shader compilation off the rendering path on low-end phones.
     const delegates =
-      tier === 'lite' && useModule ? (['CPU', 'GPU'] as const) : (['GPU', 'CPU'] as const);
+      preferCPU || (tier === 'lite' && useModule)
+        ? (['CPU', 'GPU'] as const)
+        : (['GPU', 'CPU'] as const);
     for (const delegate of delegates) {
       if (cancelled()) return null;
       try {

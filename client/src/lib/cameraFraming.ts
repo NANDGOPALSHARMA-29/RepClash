@@ -8,15 +8,18 @@ export function cameraConstraints(
   portrait: boolean,
 ): MediaTrackConstraints {
   const profile = profiles[tier];
-  // Prefer more of the sensor on phones while keeping the adaptive pixel budget.
-  const long = phone ? Math.round((profile.width * 7) / 8) : profile.width;
-  const short = phone ? Math.round((long * 3) / 4) : profile.height;
+  // The landscape profiles are native 16:9 sizes. In portrait, 9:16 can
+  // crop the sides of a 4:3 sensor, hiding the athlete's hands or feet.
   const vertical = phone && portrait;
+  const portraitHeight = Math.round((profile.width * 7) / 8);
   return {
     facingMode: { ideal: facing },
-    width: { ideal: vertical ? short : long },
-    height: { ideal: vertical ? long : short },
-    ...(phone ? { aspectRatio: { ideal: vertical ? 3 / 4 : 4 / 3 } } : {}),
+    width: { ideal: vertical ? Math.round((portraitHeight * 3) / 4) : profile.width },
+    height: { ideal: vertical ? portraitHeight : profile.height },
+    ...(phone ? {
+      aspectRatio: { ideal: vertical ? 3 / 4 : 16 / 9 },
+      resizeMode: { ideal: 'none' },
+    } : {}),
     frameRate: { ideal: tier === 'lite' ? 20 : 30 },
   };
 }
@@ -27,7 +30,7 @@ export async function setWidestZoom(track: MediaStreamTrack) {
       (MediaTrackCapabilities & { zoom?: { min: number } }) | undefined;
     const min = capabilities?.zoom?.min;
     const current = (track.getSettings() as MediaTrackSettings & { zoom?: number }).zoom ?? 1;
-    if (typeof min === 'number' && min > 0 && min < current) {
+    if (typeof min === 'number' && min >= 0 && min < current) {
       const zoom = { zoom: min } as MediaTrackConstraintSet;
       await track.applyConstraints({ ...track.getConstraints(), advanced: [zoom] });
     }

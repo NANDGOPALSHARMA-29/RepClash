@@ -10,6 +10,7 @@ import { AppError } from '../utils/AppError';
 import { tiers, rules, weekStart, WEEK, placement } from './leagueRules';
 
 type Standing = {
+  publicId: string;
   _id: Types.ObjectId;
   tier: number;
   rank: number;
@@ -103,12 +104,22 @@ function standings(start: Date, now: Date, plans: MissionPlan[], tier?: number) 
         from: User.collection.name,
         localField: '_id',
         foreignField: '_id',
-        pipeline: [{ $project: { name: 1 } }],
+        pipeline: [{ $project: { name: 1, publicId: 1 } }],
         as: 'player',
       },
     },
     { $unwind: '$player' },
-    { $project: { name: '$player.name', days: 1, missions: 1, wins: 1, points: 1, tier: 1 } },
+    {
+      $project: {
+        publicId: '$player.publicId',
+        name: '$player.name',
+        days: 1,
+        missions: 1,
+        wins: 1,
+        points: 1,
+        tier: 1,
+      },
+    },
     {
       $setWindowFields: {
         partitionBy: '$tier',
@@ -221,6 +232,7 @@ export async function leagueBoard(userId: Types.ObjectId, selected?: number, now
   const players = top[0]?.players ?? 0;
   if (me[0] && !top.some((row) => row._id.equals(userId))) top.push(me[0]);
   const leaders = top.map((row) => ({
+    id: row.publicId,
     rank: row.rank,
     name: row.name,
     points: row.points,

@@ -1,39 +1,9 @@
 import { Link } from 'react-router-dom';
-import { Ghost, Swords, Camera } from 'lucide-react';
+import { Ghost, Swords } from 'lucide-react';
 import { Card } from '../components/ui/Card';
-import { MissionList, PlayerPanel } from '../components/workout/Player';
 import { LoadStatus } from '../components/workout/Progress';
 import { useWorkouts } from '../hooks/useWorkouts';
 import { formatDuration } from '../lib/format';
-import { REP_XP } from '../lib/playerProgress';
-
-export function MissionsPage() {
-  const data = useWorkouts();
-  return (
-    <div className="space-y-5">
-      <h1 className="sport text-5xl">Missions</h1>
-      <p className="text-sm text-ink-secondary">
-        Save your workouts to earn {REP_XP} XP per rep. A new set of missions arrives at midnight
-        IST. Each pays once per day.
-      </p>
-      <LoadStatus data={data} />
-      {!data.loading && (
-        <>
-          <MissionList stats={data.stats} />
-          <PlayerPanel stats={data.stats} />
-          <p className="text-sm text-ink-secondary">
-            Level {data.stats.level + 1} unlocks at {data.stats.nextLevelXp.toLocaleString()} total
-            XP. Save at least one rep a day to extend your streak.
-          </p>
-        </>
-      )}
-      <Link className="action" to="/workout">
-        <Camera size={18} />
-        Start Workout
-      </Link>
-    </div>
-  );
-}
 export function ClashPage() {
   const data = useWorkouts();
   const { ghost, best } = data.stats;

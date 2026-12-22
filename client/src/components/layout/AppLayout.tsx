@@ -1,11 +1,31 @@
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Component, Suspense, type ReactNode } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { LogOut, Cloud, CloudOff } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useOfflineSync } from '../../hooks/useOfflineSync';
 import { BrandMark } from '../ui/BrandMark';
 import { PRIMARY_NAV_ITEMS } from './navConfig';
 
+// Keep navigation available if a stale installation cannot fetch a page chunk.
+class PageBoundary extends Component<{ children: ReactNode }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div role="alert" className="py-12 text-center space-y-4">
+        <h1 className="sport text-3xl">Couldn’t load this page</h1>
+        <p className="text-ink-secondary">Check your connection and reload to try again.</p>
+        <button className="action" onClick={() => window.location.reload()}>Reload page</button>
+      </div>
+    );
+  }
+}
+
 export function AppLayout() {
+  const { pathname } = useLocation();
   const { user, logout } = useAuth();
   const sync = useOfflineSync(user?.id);
   const { online, pendingCount, label } = sync;
@@ -73,7 +93,7 @@ export function AppLayout() {
       <main className="max-w-6xl mx-auto px-4 sm:px-7 pt-5 pb-26 lg:p-8">
         {!online && (
           <p className="text-xs text-status-warn mb-3">
-            You’re offline. Saved workouts will sync when you reconnect.
+            You’re offline. Solo and Ghost saves sync on reconnect. Campaign saves need a connection.
           </p>
         )}
         {label === 'Sync completed' && (
@@ -84,7 +104,17 @@ export function AppLayout() {
             Workouts synced
           </div>
         )}
-        <Outlet context={sync} />
+        <PageBoundary key={pathname}>
+          <Suspense fallback={
+            <div role="status" className="space-y-5 animate-pulse">
+              <span className="sr-only">Loading page…</span>
+              <div className="h-10 w-44 rounded-lg bg-surface-raised" />
+              <div className="h-48 rounded-2xl bg-surface" />
+            </div>
+          }>
+            <Outlet context={sync} />
+          </Suspense>
+        </PageBoundary>
       </main>
     </div>
   );

@@ -1,6 +1,6 @@
 import { StreakFlame } from './Streak';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Check, Target, Zap } from 'lucide-react';
+import { Check, Target, Zap } from 'lucide-react';
 import type { Progress } from '../../lib/playerProgress';
 import { Card } from '../ui/Card';
 type Props = { stats: Progress };
@@ -91,14 +91,13 @@ export function MissionList({ stats }: Props) {
   const done = stats.missions.filter((m) => m.done).length;
   return (
     <Card>
-      <Link to="/missions" className="flex items-center gap-2 mb-4">
+      <div className="flex items-center gap-2 mb-4">
         <Target className="text-lime" size={20} />
         <h2 className="font-semibold">Daily missions</h2>
         <span className="ml-auto text-sm text-lime">
           {done}/{stats.missions.length}
         </span>
-        <ArrowUpRight size={16} />
-      </Link>
+      </div>
       <div className="flex flex-wrap gap-2 justify-between mb-3 text-xs text-ink-secondary">
         <span>
           Day {stats.missionDay} of {stats.cycleLength}

@@ -1,4 +1,6 @@
-import { dateKey, dayStart, DAY, INDIA_ZONE, indiaDate } from '../utils/indiaTime';
+import { Journey, CampaignChapter } from '../models/Campaign';
+import { dailyWorkouts, workoutTotals } from '../services/workoutStats';
+import { dateKey, dayStart, DAY, indiaDate } from '../utils/indiaTime';
 import { missionPlans } from '../services/missions';
 import { getAchievements, equip } from '../services/achievements';
 import { leagueBoard } from '../services/leagues';
@@ -20,6 +22,10 @@ export async function createWorkout(
   res: Response,
 ): Promise<void> {
   const userId = getUserId(req);
+  // The cookie may have changed in a different tab during an offline upload.
+  // Only the authenticated session determines where the workout is written.
+  if (req.body.ownerId && !userId.equals(req.body.ownerId))
+    throw new AppError('Account changed. Sign back in to sync this workout.', 409);
   const { clientSessionId, reps, duration, startedAt, completedAt } = req.body;
 
   // Idempotency check: return existing session instead of duplicating.
@@ -101,56 +107,12 @@ export async function getWorkoutStats(req: Request, res: Response): Promise<void
     .sort({ reps: -1, duration: 1 })
     .select('reps duration -_id')
     .lean();
-  const daily = await WorkoutSession.aggregate<{
-    sets: number;
-    best: number;
-    _id: string;
-    reps: number;
-    sessions: number;
-  }>([
-    { $match: { userId } },
-    {
-      $group: {
-        _id: { $dateToString: { format: '%Y-%m-%d', date: '$completedAt', timezone: INDIA_ZONE } },
-        reps: { $sum: '$reps' },
-        sessions: { $sum: 1 },
-        camera: { $sum: { $cond: ['$cameraCounted', 1, 0] } },
-        wins: { $sum: { $cond: ['$ghostWin', 1, 0] } },
-        mornings: {
-          $addToSet: {
-            $cond: [
-              {
-                $and: [
-                  { $gt: ['$reps', 0] },
-                  { $gte: [{ $hour: { date: '$completedAt', timezone: INDIA_ZONE } }, 5] },
-                  { $lt: [{ $hour: { date: '$completedAt', timezone: INDIA_ZONE } }, 12] },
-                ],
-              },
-              { $dateToString: { date: '$completedAt', format: '%Y-%m-%d', timezone: INDIA_ZONE } },
-              null,
-            ],
-          },
-        },
-        sets: { $sum: { $cond: [{ $gt: ['$reps', 0] }, 1, 0] } },
-        best: { $max: '$reps' },
-      },
-    },
-    { $sort: { _id: -1 } },
-  ]);
-
+  const daily = await dailyWorkouts(userId);
   const plans = await missionPlans();
   const now = Date.now();
   const todayKey = dateKey(now);
   const todayEntry = daily.find((d) => d._id === todayKey);
 
-  // Compute current streak ending today or yesterday.
-  const daySet = new Set(daily.filter((d) => d.reps > 0).map((d) => d._id));
-  let currentStreak = 0;
-  let cursor = daySet.has(todayKey) ? now : now - DAY;
-  while (daySet.has(dateKey(cursor))) {
-    currentStreak++;
-    cursor -= DAY;
-  }
   const WEEK_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const dailyMap = new Map(daily.map((d) => [d._id, d]));
   const weeklyActivity = Array.from({ length: 7 }, (_, i) => {
@@ -165,15 +127,15 @@ export async function getWorkoutStats(req: Request, res: Response): Promise<void
     };
   });
 
+  const portrait = (await Journey.findOne({ userId }).select('portrait').lean())?.portrait;
   res.status(200).json({
     todayReps: todayEntry?.reps ?? 0,
     todaySessions: todayEntry?.sessions ?? 0,
     missionPlans: plans,
     achievements: await getAchievements(userId, daily, todayKey, plans),
-    lifetimeReps: daily.reduce((sum, d) => sum + d.reps, 0),
-    lifetimeSessions: daily.reduce((sum, d) => sum + d.sessions, 0),
-    currentStreak,
+    ...workoutTotals(daily, now),
     weeklyActivity,
+    portrait: portrait ? (await CampaignChapter.findById(portrait).select('image').lean())?.image : undefined,
     days: daily,
     ghost,
   });

@@ -4,6 +4,7 @@ import { Schema, model, type Document, type Types } from 'mongoose';
 export interface WorkoutSessionDocument extends Document<Types.ObjectId> {
   userId: Types.ObjectId;
   clientSessionId: string;
+  campaignQuest?: number;
   cameraCounted?: boolean;
 
   leagueWin?: boolean;
@@ -29,6 +30,7 @@ const workoutSessionSchema = new Schema<WorkoutSessionDocument>(
       trim: true,
       maxlength: 128,
     },
+    campaignQuest: Number,
     cameraCounted: Boolean,
 
     leagueWin: Boolean,
@@ -72,6 +74,7 @@ export function toWorkoutDTO(doc: WorkoutSessionDocument) {
   return {
     id: doc._id.toString(),
     clientSessionId: doc.clientSessionId,
+    campaignQuest: doc.campaignQuest,
     cameraCounted: doc.cameraCounted,
     morningDate: doc.reps > 0 ? morningDate(+doc.completedAt) : undefined,
     ghostWin: doc.ghostWin,

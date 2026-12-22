@@ -1,0 +1,1392 @@
+[
+  {
+    "title": "The Forgotten Forest",
+    "environment": "Mosswood",
+    "intro": "A warning bell calls you into a forest that has sealed its roads.",
+    "color": "#a8db75",
+    "image": "/boss-0.svg",
+    "levels": [
+      {
+        "title": "First Awakening",
+        "intro": "A bell rings beneath your ruined watchtower.",
+        "challenges": [
+          {
+            "title": "The Buried Bell",
+            "story": "Lift the beam that pins the bell."
+          },
+          {
+            "title": "A Signal in the Leaves",
+            "story": "Answer the green flash in the canopy."
+          },
+          {
+            "title": "Rootbound Passage",
+            "story": "Slip through the roots before they close."
+          },
+          {
+            "title": "Guardian's Warning",
+            "story": "A stag scratches a warning into the bark. Read it."
+          },
+          {
+            "title": "Thorn Warden",
+            "story": "Meet the Warden’s gaze and win passage underground."
+          }
+        ]
+      },
+      {
+        "title": "The Buried Bell",
+        "intro": "The bell rope descends into a buried shrine.",
+        "challenges": [
+          {
+            "title": "Echoes Below",
+            "story": "Follow the hollow note through the earth."
+          },
+          {
+            "title": "Dust of the Past",
+            "story": "Brush centuries of dust from the floor mosaic."
+          },
+          {
+            "title": "The Hidden Chamber",
+            "story": "Find the latch beneath the copper sun."
+          },
+          {
+            "title": "Bellkeeper's Trial",
+            "story": "Repeat the keeper’s rhythm on the bronze plates."
+          },
+          {
+            "title": "Ancient Sentinel",
+            "story": "Show the stone sentinel the missing clapper."
+          }
+        ]
+      },
+      {
+        "title": "Whispering Leaves",
+        "intro": "The freed bell can carry a message across the canopy.",
+        "challenges": [
+          {
+            "title": "Forest Signals",
+            "story": "Send three short chimes to the scouts."
+          },
+          {
+            "title": "Silent Footsteps",
+            "story": "Cross the dry leaves without waking the wolves."
+          },
+          {
+            "title": "The Green Passage",
+            "story": "Part the vines where a green ribbon hangs."
+          },
+          {
+            "title": "Whisperer's Challenge",
+            "story": "Pick out your name in the rustle overhead."
+          },
+          {
+            "title": "Forest Keeper",
+            "story": "Convince the keeper to lend you a seed of light."
+          }
+        ]
+      },
+      {
+        "title": "The Rootbound Gate",
+        "intro": "A living gate bars the way to the watchfires.",
+        "challenges": [
+          {
+            "title": "Tangled Roots",
+            "story": "Trace the root that feeds the lock."
+          },
+          {
+            "title": "Broken Branches",
+            "story": "Clear a fallen limb from its path."
+          },
+          {
+            "title": "The Narrow Path",
+            "story": "Carry the seed through a gap in the hedge."
+          },
+          {
+            "title": "Gatekeeper's Test",
+            "story": "Plant it where the gatekeeper points."
+          },
+          {
+            "title": "Rootbound Guardian",
+            "story": "Shelter the shoot as the guardian tests its roots."
+          }
+        ]
+      },
+      {
+        "title": "Thorn Warden",
+        "intro": "The Warden blames travellers for the dying forest.",
+        "challenges": [
+          {
+            "title": "First Encounter",
+            "story": "Offer the Warden a branch from the new tree."
+          },
+          {
+            "title": "Thorned Passage",
+            "story": "Pass between two moving walls of briars."
+          },
+          {
+            "title": "Warden's Challenge",
+            "story": "Draw water from the blocked spring."
+          },
+          {
+            "title": "Last Stand",
+            "story": "Hold the channel open until the stream runs clear."
+          },
+          {
+            "title": "Thorn Warden Boss",
+            "story": "Break the thorn spell and take the Warden’s seal."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "The Training Grounds",
+    "environment": "Bamboo courtyard",
+    "intro": "Follow the drums to a school where discipline can rebuild a community.",
+    "color": "#55d6c4",
+    "image": "/boss-1.svg",
+    "levels": [
+      {
+        "title": "The First Discipline",
+        "intro": "Beyond the grove, a courtyard waits for its missing recruits.",
+        "challenges": [
+          {
+            "title": "Morning Training",
+            "story": "Wake the camp with the wooden gong."
+          },
+          {
+            "title": "Steady Rhythm",
+            "story": "Follow the cadence of the practice drums."
+          },
+          {
+            "title": "The Training Mark",
+            "story": "Leave a chalk print on the first post."
+          },
+          {
+            "title": "Discipline Test",
+            "story": "Keep your rhythm when the drums go quiet."
+          },
+          {
+            "title": "First Guardian",
+            "story": "Earn the gate guard’s salute."
+          }
+        ]
+      },
+      {
+        "title": "Broken Training Hall",
+        "intro": "A storm has torn the school apart.",
+        "challenges": [
+          {
+            "title": "Fallen Pillars",
+            "story": "Prop the cracked lintel above the entrance."
+          },
+          {
+            "title": "Dusty Floor",
+            "story": "Sweep the floor to reveal the old ring."
+          },
+          {
+            "title": "The Practice Ground",
+            "story": "Stretch the boundary cord around the mat."
+          },
+          {
+            "title": "Hall Challenge",
+            "story": "Guide the class through a practice round."
+          },
+          {
+            "title": "Iron Trainer",
+            "story": "Return the iron trainer to its pedestal."
+          }
+        ]
+      },
+      {
+        "title": "The Silent Mentor",
+        "intro": "The schoolmaster teaches without a word.",
+        "challenges": [
+          {
+            "title": "Hidden Lessons",
+            "story": "Spot the lesson stitched into her sleeve."
+          },
+          {
+            "title": "Patient Steps",
+            "story": "Wait for her shadow to cross the line."
+          },
+          {
+            "title": "The Mentor's Path",
+            "story": "Follow the trail of white pebbles."
+          },
+          {
+            "title": "Mastery Trial",
+            "story": "Mirror her movements beside the pond."
+          },
+          {
+            "title": "Silent Master",
+            "story": "Bow in time with the silent master."
+          }
+        ]
+      },
+      {
+        "title": "Trial of Strength",
+        "intro": "The students need a safe route over the ravine.",
+        "challenges": [
+          {
+            "title": "First Test",
+            "story": "Test the rope against the anchor stone."
+          },
+          {
+            "title": "Rising Force",
+            "story": "Raise the bridge one notch at a time."
+          },
+          {
+            "title": "Strength Path",
+            "story": "Walk the planks with the first student."
+          },
+          {
+            "title": "Warrior's Test",
+            "story": "Secure the last knot against the wind."
+          },
+          {
+            "title": "Strength Guardian",
+            "story": "Stand watch until the guardian lets the class cross."
+          }
+        ]
+      },
+      {
+        "title": "Iron Guardian",
+        "intro": "An iron statue blocks the valley road.",
+        "challenges": [
+          {
+            "title": "Iron Steps",
+            "story": "Step on the plates in the master’s sequence."
+          },
+          {
+            "title": "Heavy Resolve",
+            "story": "Lift the shield from the statue’s feet."
+          },
+          {
+            "title": "Guardian's Challenge",
+            "story": "Match the guardian’s measured pace."
+          },
+          {
+            "title": "Final Preparation",
+            "story": "Place the shield over the cracked gears."
+          },
+          {
+            "title": "Iron Guardian Boss",
+            "story": "Stop the runaway mechanism and earn the iron crest."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Iron Valley",
+    "environment": "Copper foundries",
+    "intro": "Free a mining crew and uncover the secret of the living furnace.",
+    "color": "#f58658",
+    "image": "/boss-2.svg",
+    "levels": [
+      {
+        "title": "The Rusted Path",
+        "intro": "The valley railway has gone silent.",
+        "challenges": [
+          {
+            "title": "Rusted Steps",
+            "story": "Free a red wheel from its rusted axle."
+          },
+          {
+            "title": "Broken Rails",
+            "story": "Align the rails where the hillside slipped."
+          },
+          {
+            "title": "Valley Entry",
+            "story": "Roll the handcar past the warning posts."
+          },
+          {
+            "title": "Rust Trial",
+            "story": "Test the brake before the steep descent."
+          },
+          {
+            "title": "Rust Guardian",
+            "story": "Present the crest to the keeper of the rails."
+          }
+        ]
+      },
+      {
+        "title": "Valley of Echoes",
+        "intro": "A stranded crew taps a signal from inside the mountain.",
+        "challenges": [
+          {
+            "title": "Distant Echo",
+            "story": "Listen for the break in the tapping."
+          },
+          {
+            "title": "Echo Chamber",
+            "story": "Find the chamber with the longest echo."
+          },
+          {
+            "title": "Repeating Footsteps",
+            "story": "Follow the miners’ boots through the galleries."
+          },
+          {
+            "title": "Valley Trial",
+            "story": "Answer their call across the shaft."
+          },
+          {
+            "title": "Echo Beast",
+            "story": "Quiet the beast with a note from the forest bell."
+          }
+        ]
+      },
+      {
+        "title": "The Iron Bridge",
+        "intro": "The rescue train needs a path over molten rock.",
+        "challenges": [
+          {
+            "title": "First Crossing",
+            "story": "Send a guide rope across the gorge."
+          },
+          {
+            "title": "Broken Crossing",
+            "story": "Close the gap with a spare rail."
+          },
+          {
+            "title": "Steel Passage",
+            "story": "Slide a steel girder into the supports."
+          },
+          {
+            "title": "Bridge Trial",
+            "story": "Watch the bridge flex under an empty cart."
+          },
+          {
+            "title": "Iron Sentinel",
+            "story": "Earn the sentinel’s signal for the rescue train."
+          }
+        ]
+      },
+      {
+        "title": "The Forged Resolve",
+        "intro": "The miners offer to forge a key from their last ingot.",
+        "challenges": [
+          {
+            "title": "The Furnace",
+            "story": "Feed air to the sleeping furnace."
+          },
+          {
+            "title": "Forged Steps",
+            "story": "Carry the glowing mould to the anvil."
+          },
+          {
+            "title": "Burning Resolve",
+            "story": "Hold the tongs steady for the smith."
+          },
+          {
+            "title": "Final Forge",
+            "story": "Cool the new key in the water trough."
+          },
+          {
+            "title": "Forge Guardian",
+            "story": "Show the forge keeper the mark on the key."
+          }
+        ]
+      },
+      {
+        "title": "Iron Colossus",
+        "intro": "A chained giant stirs beneath the foundry.",
+        "challenges": [
+          {
+            "title": "Colossus Awakens",
+            "story": "Warn the miners as the floor trembles."
+          },
+          {
+            "title": "Heavy Footsteps",
+            "story": "Lead the giant away from the houses."
+          },
+          {
+            "title": "Iron Heart",
+            "story": "Locate the lock beneath its breastplate."
+          },
+          {
+            "title": "Colossus Trial",
+            "story": "Turn the key while the links loosen."
+          },
+          {
+            "title": "Iron Colossus Boss",
+            "story": "Free the Colossus and recover its ember."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "The Ashen Desert",
+    "environment": "Sunlit dunes",
+    "intro": "Carry a spark through the dunes to a caravan lost in a storm.",
+    "color": "#edb661",
+    "image": "/boss-5.svg",
+    "levels": [
+      {
+        "title": "The Burning Trail",
+        "intro": "A trail of fires marks the desert crossing.",
+        "challenges": [
+          {
+            "title": "First Flame",
+            "story": "Light the first lamp with the ember."
+          },
+          {
+            "title": "Heat Rising",
+            "story": "Hang a shade above the expedition."
+          },
+          {
+            "title": "Burning Passage",
+            "story": "Guide the group between blackened pillars."
+          },
+          {
+            "title": "Flame Trial",
+            "story": "Keep one spark alive through the gusts."
+          },
+          {
+            "title": "Fire Guardian",
+            "story": "Trade a flame for the guardian’s compass."
+          }
+        ]
+      },
+      {
+        "title": "Sands of Doubt",
+        "intro": "The compass spins above an unmarked dune.",
+        "challenges": [
+          {
+            "title": "Lost Footprints",
+            "story": "Find a heel print beside the dry well."
+          },
+          {
+            "title": "Shifting Sands",
+            "story": "Track it before the sand shifts again."
+          },
+          {
+            "title": "Buried Secrets",
+            "story": "Uncover a brass tube beneath the marker."
+          },
+          {
+            "title": "Desert Trial",
+            "story": "Compare the map inside with the evening stars."
+          },
+          {
+            "title": "Sand Keeper",
+            "story": "Ask the keeper to mark the true north road."
+          }
+        ]
+      },
+      {
+        "title": "The Lost Caravan",
+        "intro": "The expedition finds a camp abandoned in haste.",
+        "challenges": [
+          {
+            "title": "Empty Camp",
+            "story": "Search the empty tents for a route note."
+          },
+          {
+            "title": "Caravan Trail",
+            "story": "Follow the wheel ruts to a cliff."
+          },
+          {
+            "title": "Hidden Supplies",
+            "story": "Recover water jars hidden under a sail."
+          },
+          {
+            "title": "Caravan Trial",
+            "story": "Send the jars down to the stranded drivers."
+          },
+          {
+            "title": "Lost King",
+            "story": "Lead the missing king back to his caravan."
+          }
+        ]
+      },
+      {
+        "title": "The Dune Trial",
+        "intro": "A wall of dunes separates the caravan from shelter.",
+        "challenges": [
+          {
+            "title": "Rising Dunes",
+            "story": "Stake out a line along the rising ridge."
+          },
+          {
+            "title": "Sand Passage",
+            "story": "Cross the narrow pass in single file."
+          },
+          {
+            "title": "The Long Climb",
+            "story": "Help the last wagon over the crest."
+          },
+          {
+            "title": "Dune Trial",
+            "story": "Set a beacon on the far slope."
+          },
+          {
+            "title": "Dune Guardian",
+            "story": "Win the dune guardian’s banner for the convoy."
+          }
+        ]
+      },
+      {
+        "title": "Sandstorm King",
+        "intro": "The Sandstorm King rides at the heart of a whirlwind.",
+        "challenges": [
+          {
+            "title": "Storm Approaches",
+            "story": "Ring the alarm as the horizon turns gold."
+          },
+          {
+            "title": "Blinding Winds",
+            "story": "Stretch the banner between the wagons."
+          },
+          {
+            "title": "The Last Shelter",
+            "story": "Bring every traveller into the rock shelter."
+          },
+          {
+            "title": "King's Challenge",
+            "story": "Return the stolen compass to its owner."
+          },
+          {
+            "title": "Sandstorm King Boss",
+            "story": "Still the storm and receive the desert glass."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Frozen Kingdom",
+    "environment": "Glacial fjords",
+    "intro": "Guide a village through an endless winter and bring back the thaw.",
+    "color": "#83dffa",
+    "image": "/boss-6.svg",
+    "levels": [
+      {
+        "title": "The Frozen Gate",
+        "intro": "The desert glass reveals a door in the northern ice.",
+        "challenges": [
+          {
+            "title": "Cold Arrival",
+            "story": "Catch the first pale sunrise in the glass."
+          },
+          {
+            "title": "Frozen Steps",
+            "story": "Light the steps hidden by snow."
+          },
+          {
+            "title": "Ice Passage",
+            "story": "Follow the beam into the frozen arch."
+          },
+          {
+            "title": "Frost Trial",
+            "story": "Warm the latch with reflected sunlight."
+          },
+          {
+            "title": "Ice Guardian",
+            "story": "Release the ice guardian from the doorway."
+          }
+        ]
+      },
+      {
+        "title": "The Silent Glacier",
+        "intro": "A glacier has swallowed the voices of a fishing village.",
+        "challenges": [
+          {
+            "title": "Glacier Echo",
+            "story": "Tap the ice to locate the lost voices."
+          },
+          {
+            "title": "Frozen Trail",
+            "story": "Find the blue seam near the shore."
+          },
+          {
+            "title": "Deep Ice",
+            "story": "Lower a lantern into the frozen hollow."
+          },
+          {
+            "title": "Glacier Trial",
+            "story": "Open an air channel for the trapped sound."
+          },
+          {
+            "title": "Silent Beast",
+            "story": "Return the silent beast’s song."
+          }
+        ]
+      },
+      {
+        "title": "The Broken Ice",
+        "intro": "A fracture splits the path home.",
+        "challenges": [
+          {
+            "title": "Cracked Surface",
+            "story": "Mark the crack with a red flag."
+          },
+          {
+            "title": "Ice Crossing",
+            "story": "Guide the villagers along the solid bank."
+          },
+          {
+            "title": "Frozen Bridge",
+            "story": "Lower a timber span across the split."
+          },
+          {
+            "title": "Ice Trial",
+            "story": "Fasten a rail for the youngest travellers."
+          },
+          {
+            "title": "Ice Sentinel",
+            "story": "Wait with the sentinel for the final crossing."
+          }
+        ]
+      },
+      {
+        "title": "The Winter Oath",
+        "intro": "The village asks you to guard its fire through the long night.",
+        "challenges": [
+          {
+            "title": "Cold Resolve",
+            "story": "Gather the coals into a covered bowl."
+          },
+          {
+            "title": "Winter March",
+            "story": "Carry the bowl from house to house."
+          },
+          {
+            "title": "Frozen Promise",
+            "story": "Share a spark with the last dark window."
+          },
+          {
+            "title": "Oath Trial",
+            "story": "Repeat the oath at the village hearth."
+          },
+          {
+            "title": "Winter Guardian",
+            "story": "Accept the guardian’s white mantle."
+          }
+        ]
+      },
+      {
+        "title": "Frost Reaper",
+        "intro": "The Reaper has hidden the spring thaw in a crystal heart.",
+        "challenges": [
+          {
+            "title": "Frozen Warning",
+            "story": "Read the frost letters on the shutters."
+          },
+          {
+            "title": "Reaper's Trail",
+            "story": "Track a trail of ice feathers uphill."
+          },
+          {
+            "title": "Cold Heart",
+            "story": "Find the crystal inside the snow chapel."
+          },
+          {
+            "title": "Final Frost",
+            "story": "Wrap the heart in the warm mantle."
+          },
+          {
+            "title": "Frost Reaper Boss",
+            "story": "Return spring to the valley and collect the thawstone."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Shadow Empire",
+    "environment": "Moonlit spires",
+    "intro": "Names are vanishing from the capital. Bring the missing people home.",
+    "color": "#bc95fa",
+    "image": "/boss-3.svg",
+    "levels": [
+      {
+        "title": "The Shadow Entrance",
+        "intro": "The thawstone casts a shadow towards a hidden city.",
+        "challenges": [
+          {
+            "title": "Dark Arrival",
+            "story": "Light a lamp at the city boundary."
+          },
+          {
+            "title": "Shadow Steps",
+            "story": "Match the shape of the shadow on the stairs."
+          },
+          {
+            "title": "Hidden Passage",
+            "story": "Slide the false wall into its recess."
+          },
+          {
+            "title": "Shadow Trial",
+            "story": "Follow the only shadow that faces east."
+          },
+          {
+            "title": "Shadow Keeper",
+            "story": "Win a lantern from the watchman of dusk."
+          }
+        ]
+      },
+      {
+        "title": "Hall of Whispers",
+        "intro": "The palace walls murmur the names of missing citizens.",
+        "challenges": [
+          {
+            "title": "First Whisper",
+            "story": "Catch the first name before it fades."
+          },
+          {
+            "title": "Silent Corridor",
+            "story": "Carry it down the soundless corridor."
+          },
+          {
+            "title": "Lost Voices",
+            "story": "Write the rest in the dust on the mirror."
+          },
+          {
+            "title": "Whisper Trial",
+            "story": "Speak the names in the order they vanished."
+          },
+          {
+            "title": "Whisper Beast",
+            "story": "Undo the spell that gave the beast its many voices."
+          }
+        ]
+      },
+      {
+        "title": "The Forgotten Prison",
+        "intro": "The names appear again on a list of prisoners.",
+        "challenges": [
+          {
+            "title": "Broken Chains",
+            "story": "Lift the first chain from the floor."
+          },
+          {
+            "title": "Prison Passage",
+            "story": "Find the passage behind the guardroom."
+          },
+          {
+            "title": "Forgotten Cells",
+            "story": "Call each prisoner by their recovered name."
+          },
+          {
+            "title": "Escape Trial",
+            "story": "Signal the escape through the laundry chute."
+          },
+          {
+            "title": "Prison Guardian",
+            "story": "Close the iron grille behind the last escapee."
+          }
+        ]
+      },
+      {
+        "title": "The Dark Trial",
+        "intro": "One prisoner knows a secret way into the throne room.",
+        "challenges": [
+          {
+            "title": "Into Darkness",
+            "story": "Lower the lantern and enter the tunnel."
+          },
+          {
+            "title": "Shadow Resolve",
+            "story": "Keep the guide in sight at the fork."
+          },
+          {
+            "title": "Dark Passage",
+            "story": "Cross the chamber of moving screens."
+          },
+          {
+            "title": "Final Darkness",
+            "story": "Find the door by its warm brass handle."
+          },
+          {
+            "title": "Dark Guardian",
+            "story": "Expose the guardian’s reflection in the lantern glass."
+          }
+        ]
+      },
+      {
+        "title": "Shadow Overlord",
+        "intro": "The Overlord pulls his strength from a room of mirrors.",
+        "challenges": [
+          {
+            "title": "Overlord's Warning",
+            "story": "Read the decree nailed to the palace gate."
+          },
+          {
+            "title": "Shadow Army",
+            "story": "Lead the phantom soldiers past their own reflections."
+          },
+          {
+            "title": "The Dark Throne",
+            "story": "Draw back the velvet behind the throne."
+          },
+          {
+            "title": "Last Shadow Trial",
+            "story": "Turn the mirrors towards the rising sun."
+          },
+          {
+            "title": "Shadow Overlord Boss",
+            "story": "Dispel the Overlord and recover the dawn lens."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "The Storm Peaks",
+    "environment": "Thunder ridges",
+    "intro": "Repair the summit station before the valley loses its rain.",
+    "color": "#8fa9ff",
+    "image": "/boss-7.svg",
+    "levels": [
+      {
+        "title": "The Thunder Path",
+        "intro": "A flash through the lens reveals steps in the clouds.",
+        "challenges": [
+          {
+            "title": "First Thunder",
+            "story": "Count the gap between the flash and the rumble."
+          },
+          {
+            "title": "Storm Steps",
+            "story": "Set markers along the wet steps."
+          },
+          {
+            "title": "Lightning Passage",
+            "story": "Wait beneath the stone arcade for the flash."
+          },
+          {
+            "title": "Thunder Trial",
+            "story": "Raise the lens when the clouds divide."
+          },
+          {
+            "title": "Storm Keeper",
+            "story": "Earn a copper rod from the storm keeper."
+          }
+        ]
+      },
+      {
+        "title": "The Broken Summit",
+        "intro": "The summit station hangs over a landslide.",
+        "challenges": [
+          {
+            "title": "Mountain Entry",
+            "story": "Open the gate at the mountain base."
+          },
+          {
+            "title": "Broken Trail",
+            "story": "Mark a detour around the broken trail."
+          },
+          {
+            "title": "The Steep Climb",
+            "story": "Pull a supply line up the steep face."
+          },
+          {
+            "title": "Summit Trial",
+            "story": "Anchor the station to the rock."
+          },
+          {
+            "title": "Mountain Guardian",
+            "story": "Guide the mountain guardian to solid ground."
+          }
+        ]
+      },
+      {
+        "title": "Eye of the Storm",
+        "intro": "An impossible silence settles around the station.",
+        "challenges": [
+          {
+            "title": "Calm Before Storm",
+            "story": "Check the wind vane in the still air."
+          },
+          {
+            "title": "Rising Winds",
+            "story": "Secure the shutters as the gusts return."
+          },
+          {
+            "title": "Storm Centre",
+            "story": "Plot the circle around the calm centre."
+          },
+          {
+            "title": "Eye Trial",
+            "story": "Carry a signal across the quiet ring."
+          },
+          {
+            "title": "Storm Beast",
+            "story": "Lead the storm beast out of the spinning clouds."
+          }
+        ]
+      },
+      {
+        "title": "The Last Ascent",
+        "intro": "The summit cable has snapped in two.",
+        "challenges": [
+          {
+            "title": "First Ascent",
+            "story": "Carry one end to the first ledge."
+          },
+          {
+            "title": "Higher Ground",
+            "story": "Send a coil to the higher team."
+          },
+          {
+            "title": "Final Climb",
+            "story": "Join the cables at the last platform."
+          },
+          {
+            "title": "Ascent Trial",
+            "story": "Tension the line until the bell sounds."
+          },
+          {
+            "title": "Peak Guardian",
+            "story": "Receive a spark from the peak guardian."
+          }
+        ]
+      },
+      {
+        "title": "Storm Titan",
+        "intro": "The Titan is drawing lightning away from the valley farms.",
+        "challenges": [
+          {
+            "title": "Titan Awakens",
+            "story": "Wake the Titan with the summit bell."
+          },
+          {
+            "title": "Thunder March",
+            "story": "Guide the thunder towards the copper rod."
+          },
+          {
+            "title": "Titan's Heart",
+            "story": "Connect the cable to the Titan’s core."
+          },
+          {
+            "title": "Final Storm Trial",
+            "story": "Open the circuit above the valley."
+          },
+          {
+            "title": "Storm Titan Boss",
+            "story": "Restore the rains and take the thunder seal."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "The Lost Kingdom",
+    "environment": "Overgrown ruins",
+    "intro": "Reunite a fallen city with its forgotten charter.",
+    "color": "#eca3aa",
+    "image": "/boss-8.svg",
+    "levels": [
+      {
+        "title": "The Fallen City",
+        "intro": "Rain outlines a city erased from every map.",
+        "challenges": [
+          {
+            "title": "City Entrance",
+            "story": "Lift the wet curtain of ivy at the entrance."
+          },
+          {
+            "title": "Empty Streets",
+            "story": "Follow footprints through the empty market."
+          },
+          {
+            "title": "Broken Towers",
+            "story": "Survey the fallen towers for a surviving flag."
+          },
+          {
+            "title": "City Trial",
+            "story": "Raise the flag above the square."
+          },
+          {
+            "title": "Fallen Sentinel",
+            "story": "Wake the old sentinel beneath the fountain."
+          }
+        ]
+      },
+      {
+        "title": "The Royal Archives",
+        "intro": "The sentinel remembers a book that can restore the city.",
+        "challenges": [
+          {
+            "title": "Lost Records",
+            "story": "Gather scattered pages from the steps."
+          },
+          {
+            "title": "Hidden Library",
+            "story": "Open the bookcase with the thunder seal."
+          },
+          {
+            "title": "Royal Passage",
+            "story": "Read the passage written in silver ink."
+          },
+          {
+            "title": "Archive Trial",
+            "story": "Put the missing pages in order."
+          },
+          {
+            "title": "Royal Guardian",
+            "story": "Show the royal librarian the restored charter."
+          }
+        ]
+      },
+      {
+        "title": "The Forgotten Crown",
+        "intro": "The charter names three pieces of a lost crown.",
+        "challenges": [
+          {
+            "title": "Crown Fragments",
+            "story": "Find the first shard in the book binding."
+          },
+          {
+            "title": "Royal Steps",
+            "story": "Collect the second under the palace stair."
+          },
+          {
+            "title": "Broken Throne",
+            "story": "Lift the last from the broken throne."
+          },
+          {
+            "title": "Crown Trial",
+            "story": "Fit the shards around a ring of copper."
+          },
+          {
+            "title": "Crown Keeper",
+            "story": "Ask the crown keeper to seal the joins."
+          }
+        ]
+      },
+      {
+        "title": "The King's Trial",
+        "intro": "The throne demands proof that its bearer will serve the city.",
+        "challenges": [
+          {
+            "title": "King's Challenge",
+            "story": "Hear the king’s question in the empty court."
+          },
+          {
+            "title": "Royal Resolve",
+            "story": "Carry the charter to the waiting citizens."
+          },
+          {
+            "title": "Throne Passage",
+            "story": "Open the throne passage from the outside."
+          },
+          {
+            "title": "Final Royal Trial",
+            "story": "Invite the crowd to witness the verdict."
+          },
+          {
+            "title": "King's Guardian",
+            "story": "Offer the crown to the king’s guardian."
+          }
+        ]
+      },
+      {
+        "title": "Fallen King",
+        "intro": "The old king refuses to leave the battlefield.",
+        "challenges": [
+          {
+            "title": "The Fallen Army",
+            "story": "Call his scattered banners home."
+          },
+          {
+            "title": "Broken Kingdom",
+            "story": "Show him the rebuilt market square."
+          },
+          {
+            "title": "Last Royal Stand",
+            "story": "Stand beside the citizens at the palace doors."
+          },
+          {
+            "title": "King's Final Trial",
+            "story": "Read the charter aloud to the king."
+          },
+          {
+            "title": "Fallen King Boss",
+            "story": "End his vigil and receive the royal standard."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "The Eternal Fortress",
+    "environment": "Basalt towers",
+    "intro": "Find a way to share a watch that has lasted a thousand years.",
+    "color": "#8fbeba",
+    "image": "/boss-9.svg",
+    "levels": [
+      {
+        "title": "The Outer Wall",
+        "intro": "The standard stirs in a wind from the fortress.",
+        "challenges": [
+          {
+            "title": "First Wall",
+            "story": "Find the weakest seam in the outer wall."
+          },
+          {
+            "title": "Stone Passage",
+            "story": "Slide the marked stone along its track."
+          },
+          {
+            "title": "Tower Approach",
+            "story": "Cross the courtyard beneath the tower."
+          },
+          {
+            "title": "Wall Trial",
+            "story": "Raise the standard at the checkpoint."
+          },
+          {
+            "title": "Outer Guardian",
+            "story": "Gain the outer guardian’s permission to enter."
+          }
+        ]
+      },
+      {
+        "title": "The Silent Watchtower",
+        "intro": "The watchtower has missed its nightly signal.",
+        "challenges": [
+          {
+            "title": "Watcher's Signal",
+            "story": "Answer a faint blink from the upper window."
+          },
+          {
+            "title": "Tower Steps",
+            "story": "Climb the spiral to the beacon room."
+          },
+          {
+            "title": "Silent Guard",
+            "story": "Find the silent guard’s broken trumpet."
+          },
+          {
+            "title": "Tower Trial",
+            "story": "Use the dawn lens to send a new signal."
+          },
+          {
+            "title": "Watchtower Keeper",
+            "story": "Wake the keeper and reopen the watch."
+          }
+        ]
+      },
+      {
+        "title": "The Hall of Warriors",
+        "intro": "A gallery records every warrior who reached the fortress.",
+        "challenges": [
+          {
+            "title": "Warrior's Path",
+            "story": "Follow the engraved footsteps to the armoury."
+          },
+          {
+            "title": "Ancient Weapons",
+            "story": "Return a fallen spear to its rack."
+          },
+          {
+            "title": "Hall of Legends",
+            "story": "Find your teacher’s name among the legends."
+          },
+          {
+            "title": "Warrior Trial",
+            "story": "Add the names of the students who crossed the bridge."
+          },
+          {
+            "title": "Hall Guardian",
+            "story": "Receive a blank shield from the hall guardian."
+          }
+        ]
+      },
+      {
+        "title": "The Final Preparation",
+        "intro": "The fortress will open only for a warrior carrying nine marks.",
+        "challenges": [
+          {
+            "title": "Last Training",
+            "story": "Recall the first rhythm from the school."
+          },
+          {
+            "title": "Final Resolve",
+            "story": "Set the seals you have earned around the shield."
+          },
+          {
+            "title": "Champion's Path",
+            "story": "Walk the line of torches to the inner gate."
+          },
+          {
+            "title": "Preparation Trial",
+            "story": "Align the shield with the carvings."
+          },
+          {
+            "title": "Fortress Guardian",
+            "story": "Ask the fortress guardian to light the last torch."
+          }
+        ]
+      },
+      {
+        "title": "Eternal Guardian",
+        "intro": "The eternal watch can end only when someone takes its place.",
+        "challenges": [
+          {
+            "title": "Eternal Warning",
+            "story": "Read the warning on the watchman’s armour."
+          },
+          {
+            "title": "Guardian's Path",
+            "story": "Walk the circuit of the inner wall."
+          },
+          {
+            "title": "Last Defence",
+            "story": "Ring the watch bell from the highest point."
+          },
+          {
+            "title": "Eternal Trial",
+            "story": "Bring the citizens together to share the watch."
+          },
+          {
+            "title": "Eternal Guardian Boss",
+            "story": "Relieve the Guardian and earn the ninth mark."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "The Champion's Realm",
+    "environment": "Solar amphitheatre",
+    "intro": "Bring the nine marks to the arena where your journey comes full circle.",
+    "color": "#ffd378",
+    "image": "/boss-4.svg",
+    "levels": [
+      {
+        "title": "The Last Journey",
+        "intro": "A road of light extends past the fortress.",
+        "challenges": [
+          {
+            "title": "Final Departure",
+            "story": "Leave the standard with the new watch."
+          },
+          {
+            "title": "Last Footsteps",
+            "story": "Follow the last traveller’s tracks into the mist."
+          },
+          {
+            "title": "The Long Road",
+            "story": "Carry the nine marks across the open plain."
+          },
+          {
+            "title": "Journey Trial",
+            "story": "Find the road again by the sound of the bell."
+          },
+          {
+            "title": "Journey Guardian",
+            "story": "Pass the journey guardian at the edge of the realm."
+          }
+        ]
+      },
+      {
+        "title": "The Warrior's Resolve",
+        "intro": "A familiar voice asks why you began.",
+        "challenges": [
+          {
+            "title": "Inner Strength",
+            "story": "Remember the first beam you lifted."
+          },
+          {
+            "title": "Unbroken Spirit",
+            "story": "Look back at the lights of the rescued villages."
+          },
+          {
+            "title": "Warrior's Oath",
+            "story": "Promise to leave the road open behind you."
+          },
+          {
+            "title": "Resolve Trial",
+            "story": "Offer the shield as proof of that promise."
+          },
+          {
+            "title": "Spirit Guardian",
+            "story": "Recognise your teacher in the spirit guardian."
+          }
+        ]
+      },
+      {
+        "title": "Beyond the Limits",
+        "intro": "The horizon moves whenever you chase it.",
+        "challenges": [
+          {
+            "title": "New Horizon",
+            "story": "Stop at the unfamiliar line of gold."
+          },
+          {
+            "title": "Beyond Strength",
+            "story": "Set down the shield and let the horizon approach."
+          },
+          {
+            "title": "Higher Resolve",
+            "story": "Choose the quiet path along the ridge."
+          },
+          {
+            "title": "Limit Trial",
+            "story": "Hold your own pace when the crowd calls out."
+          },
+          {
+            "title": "Limit Breaker",
+            "story": "Break the illusion by finishing at your target."
+          }
+        ]
+      },
+      {
+        "title": "The Final Stand",
+        "intro": "A final gate stands between the crowd and the arena.",
+        "challenges": [
+          {
+            "title": "Final Warning",
+            "story": "Read the champion’s challenge above the arch."
+          },
+          {
+            "title": "Last Defence",
+            "story": "Protect the opening as the gates swing shut."
+          },
+          {
+            "title": "The Last Battle",
+            "story": "Free the last hinge from its chain."
+          },
+          {
+            "title": "Champion's Trial",
+            "story": "Lead the waiting travellers into the stands."
+          },
+          {
+            "title": "Final Guardian",
+            "story": "Receive the final guardian’s salute."
+          }
+        ]
+      },
+      {
+        "title": "The Ultimate Champion",
+        "intro": "The champion stands beside the bell from your watchtower.",
+        "challenges": [
+          {
+            "title": "The Last Awakening",
+            "story": "Wake the bell with the original clapper."
+          },
+          {
+            "title": "Crown of Resolve",
+            "story": "Arrange the nine marks around the crown."
+          },
+          {
+            "title": "Beyond the Legend",
+            "story": "Make room on the podium for your companions."
+          },
+          {
+            "title": "Ultimate Trial",
+            "story": "Sound the rhythm that brought everyone here."
+          },
+          {
+            "title": "The Ultimate Champion Boss",
+            "story": "Win the tenth mark and pass the bell to the next warrior."
+          }
+        ]
+      }
+    ]
+  }
+]

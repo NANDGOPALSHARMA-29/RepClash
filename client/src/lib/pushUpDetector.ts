@@ -52,6 +52,7 @@ export class PushUpDetector {
   private plankStableSince: number | null = null;
   private pendingTarget: 'READY_UP' | 'DOWN' | null = null;
   private consecutiveFrames = 0;
+  private lastValidAt: number | null = null;
   private lastRepAt: number | null = null;
 
   constructor(config: Partial<PushUpConfig> = {}) {
@@ -74,7 +75,13 @@ export class PushUpDetector {
     this.plankStableSince = null;
     this.pendingTarget = null;
     this.consecutiveFrames = 0;
+    this.lastValidAt = null;
     this.lastRepAt = null;
+  }
+
+  public pause(): PushUpSnapshot {
+    this.cancelInProgressRep('Paused');
+    return this.getSnapshot();
   }
 
   public getSnapshot(): PushUpSnapshot {
@@ -100,12 +107,14 @@ export class PushUpDetector {
     this.consecutiveFrames = 0;
   }
 
-  private confirmTransition(target: 'READY_UP' | 'DOWN'): boolean {
+  private confirmTransition(target: 'READY_UP' | 'DOWN', approaching = false): boolean {
     if (this.pendingTarget === target) {
       this.consecutiveFrames += 1;
     } else {
       this.pendingTarget = target;
-      this.consecutiveFrames = 1;
+      // During a quick turn the previous sample can be in the hysteresis
+      // band. The current frame must still cross the full angle threshold.
+      this.consecutiveFrames = approaching ? 2 : 1;
     }
 
     if (this.consecutiveFrames >= this.config.confirmFrames) {
@@ -116,6 +125,8 @@ export class PushUpDetector {
   }
 
   private cancelInProgressRep(reason: string): void {
+    this.lastValidAt = null;
+    this.smoothedElbowAngle = null;
     this.postureValid = false;
     this.postureArmed = false;
     this.plankStableSince = null;
@@ -134,6 +145,12 @@ export class PushUpDetector {
       this.state = 'READY_UP';
     }
 
+    // A long gap cannot connect a descent to a different attempt.
+    if (!this.postureValid && this.lastValidAt !== null &&
+        timestampMs - this.lastValidAt > this.config.visibilityGraceMs) {
+      this.cancelInProgressRep(PUSHUP_MESSAGES.positionBody);
+    }
+
     // MANDATORY POSTURE GATE: never process elbow transitions unless posture gate passes.
     const gate = isValidPushupPosition(landmarks, this.config);
     this.bodyAngle = gate.bodyAngle;
@@ -143,28 +160,41 @@ export class PushUpDetector {
     this.activeArm = gate.activeSide;
 
     if (!gate.valid || !landmarks || gate.activeSide === 'none') {
+      // Hold the last confirmed phase only. Never count a missing frame or
+      // ignore a visible posture violation such as standing up.
+      if (gate.visibilityStatus !== 'ok' && this.postureArmed && this.lastValidAt !== null &&
+          timestampMs - this.lastValidAt <= this.config.visibilityGraceMs) {
+        this.postureValid = false;
+        this.rejectionReason = gate.rejectionReason;
+        this.message = 'Reacquiring position...';
+        this.clearPending();
+        return this.getSnapshot();
+      }
       this.cancelInProgressRep(gate.rejectionReason ?? PUSHUP_MESSAGES.positionBody);
       return this.getSnapshot();
     }
 
-    const chain = readSideChainLandmarks(landmarks, gate.activeSide);
+    const chain = readSideChainLandmarks(landmarks, gate.activeSide, this.config);
     if (!chain) {
       this.cancelInProgressRep(PUSHUP_MESSAGES.positionBody);
       return this.getSnapshot();
     }
 
+    // Keep the same smoothing time as a 30 FPS feed. A fixed per-frame
+    // weight blunts short turns at the top and bottom on slower phones.
+    const elapsed = this.lastValidAt === null ? 1000 / 30 : timestampMs - this.lastValidAt;
+    const alpha = 1 - (1 - this.config.emaAlpha) ** Math.max(1, elapsed * 30 / 1000);
+    const previousAngle = this.postureValid && elapsed > 0 &&
+      elapsed <= this.config.visibilityGraceMs ? this.smoothedElbowAngle : null;
+    this.lastValidAt = timestampMs;
     this.postureValid = true;
     this.rejectionReason = null;
 
     const rawElbow = calculateAngle(chain.shoulder, chain.elbow, chain.wrist);
-    this.smoothedElbowAngle = smoothValue(
-      this.smoothedElbowAngle,
-      rawElbow,
-      this.config.emaAlpha,
-    );
+    this.smoothedElbowAngle = smoothValue(this.smoothedElbowAngle, rawElbow, alpha);
     const elbowAngle = this.smoothedElbowAngle;
 
-    // Require stable valid plank for 500ms before arming the rep counter.
+    // Require a stable plank before arming the rep counter.
     if (!this.postureArmed) {
       if (this.plankStableSince === null) {
         this.plankStableSince = timestampMs;
@@ -203,7 +233,8 @@ export class PushUpDetector {
       }
 
       case 'READY_UP': {
-        if (isDown && this.confirmTransition('DOWN')) {
+        const nearBottom = previousAngle !== null && previousAngle <= this.config.downHysteresisExit;
+        if (isDown && this.confirmTransition('DOWN', nearBottom)) {
           this.state = 'DOWN';
           this.message = PUSHUP_MESSAGES.extendArms;
         } else {
@@ -225,7 +256,8 @@ export class PushUpDetector {
             break;
           }
 
-          if (this.confirmTransition('READY_UP')) {
+          const nearTop = previousAngle !== null && previousAngle >= this.config.upHysteresisExit;
+          if (this.confirmTransition('READY_UP', nearTop)) {
             this.reps += 1;
             this.lastRepAt = timestampMs;
             this.state = 'COMPLETED_UP';

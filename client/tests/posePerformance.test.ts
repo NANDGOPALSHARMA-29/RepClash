@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict';
-import { chooseTier, lighterTier, PosePacer, profiles } from '../src/lib/posePerformance';
+import {
+  chooseTier,
+  lighterTier,
+  PosePacer,
+  preferredTier,
+  profiles,
+  rememberTier,
+} from '../src/lib/posePerformance';
 
 assert.equal(chooseTier({}), 'lite');
 assert.equal(chooseTier({ hardwareConcurrency: 4, deviceMemory: 8 }), 'lite');
@@ -13,6 +20,32 @@ assert.equal(chooseTier({ hardwareConcurrency: 8, deviceMemory: 8 }), 'heavy');
 assert.equal(lighterTier('heavy'), 'full');
 assert.equal(lighterTier('full'), 'lite');
 assert.equal(lighterTier('lite'), 'lite');
+
+const storage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+const saved = new Map<string, string>();
+const fast = { hardwareConcurrency: 8, deviceMemory: 8 };
+try {
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key: string) => saved.get(key) ?? null,
+      setItem: (key: string, value: string) => saved.set(key, value),
+    },
+  });
+  assert.equal(preferredTier(fast), 'heavy');
+  rememberTier(fast, 'full');
+  assert.equal(preferredTier({ ...fast }), 'full');
+  assert.equal(preferredTier({ ...fast, connection: { saveData: true } }), 'lite');
+  rememberTier(fast, 'lite');
+  assert.equal(preferredTier(fast), 'lite');
+  assert.equal(preferredTier({ hardwareConcurrency: 6 }), 'full');
+  Object.defineProperty(globalThis, 'localStorage', { value: null });
+  rememberTier(fast, 'lite');
+  assert.equal(preferredTier(fast), 'heavy');
+} finally {
+  if (storage) Object.defineProperty(globalThis, 'localStorage', storage);
+  else Reflect.deleteProperty(globalThis, 'localStorage');
+}
 
 for (const tier of ['lite', 'full', 'heavy'] as const) {
   const pacer = new PosePacer(tier);

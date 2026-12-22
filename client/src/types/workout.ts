@@ -1,6 +1,7 @@
 export type SyncStatus = 'synced' | 'pending' | 'local';
 
 export interface WorkoutEvidence {
+  campaignQuest?: number;
   cameraCounted?: boolean;
   ghostTarget?: { reps: number; duration: number };
 }

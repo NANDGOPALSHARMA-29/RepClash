@@ -43,7 +43,7 @@ export default defineConfig({
         clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,ico,png,webp,svg,woff2,ttf}'],
         // Keep the MediaPipe runtime out of the landing page installation.
-        globIgnores: ['**/poseLandmarker-*.js', '**/poseWorker-*.js'],
+        globIgnores: ['**/vision_wasm*.js', '**/poseLandmarker-*.js', '**/poseWorker-*.js'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         // Never cache API or sensitive authentication responses.
@@ -52,6 +52,11 @@ export default defineConfig({
             urlPattern: /\/assets\/(?:poseLandmarker|poseWorker)-[\w-]+\.js$/,
             handler: 'CacheFirst',
             options: { cacheName: 'pose-runtime', expiration: { maxEntries: 3 } },
+          },
+          {
+            urlPattern: /\/assets\/vision_wasm[\w-]+\.(js|wasm)$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'pose-wasm', expiration: { maxEntries: 4 } },
           },
           {
             urlPattern:

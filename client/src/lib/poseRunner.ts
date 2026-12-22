@@ -29,9 +29,12 @@ async function workerRunner(tier: PoseTier, signal: AbortSignal): Promise<Runner
         return;
       }
       const abort = () => fail(signal.reason);
+      // A cold Heavy download can exceed a minute on mobile data. Terminating
+      // the worker mid-download would discard the bytes and restart the fetch.
+      const initTimeout = tier === 'heavy' ? 180000 : 60000;
       const timer = setTimeout(
         () => fail(new Error('Tracking timed out. Please retry.')),
-        data.type === 'init' ? 60000 : 15000,
+        data.type === 'init' ? initTimeout : 15000,
       );
       function clear() {
         clearTimeout(timer);
@@ -87,7 +90,7 @@ function canUseWorker() {
 }
 
 // Prepare a fresh worker for returning users, without opening a camera or retaining previous frames.
-export function prepareCachedRunner(tier: PoseTier) {
+function prepareCachedRunner(tier: PoseTier) {
   const controller = new AbortController();
   const ready = cachedTier(tier)
     .then(async (cached) => {
@@ -98,7 +101,7 @@ export function prepareCachedRunner(tier: PoseTier) {
   return { controller, ready };
 }
 
-export async function startRunner(tier: PoseTier, signal: AbortSignal): Promise<Runner | null> {
+async function startRunner(tier: PoseTier, signal: AbortSignal): Promise<Runner | null> {
   if (canUseWorker()) {
     try {
       return await workerRunner(tier, signal);
@@ -123,4 +126,69 @@ export async function startRunner(tier: PoseTier, signal: AbortSignal): Promise<
       return result.tracker.detectForVideo(video, time).landmarks[0] ?? null;
     },
   };
+}
+
+// The camera stream has a shorter lifetime than its detector. Keep one detector
+// on this workout page, even when the user changes lenses or restarts the camera.
+export class WorkoutTracker {
+  private job?: ReturnType<typeof prepareCachedRunner>;
+  private runner?: Runner;
+  private pending?: ReturnType<Runner['detect']>;
+  private timer?: ReturnType<typeof setTimeout>;
+
+  prepare(tier: PoseTier) {
+    this.dispose();
+    this.job = prepareCachedRunner(tier);
+    this.releaseSoon();
+  }
+
+  releaseSoon() {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.dispose(), 60000);
+  }
+
+  dispose() {
+    clearTimeout(this.timer);
+    this.job?.controller.abort();
+    this.runner = this.job = this.pending = undefined;
+  }
+
+  async acquire(tier: PoseTier, signal: AbortSignal) {
+    clearTimeout(this.timer);
+    if (this.runner && this.runner.tier !== tier && navigator.onLine) this.dispose();
+    if (this.runner) {
+      // Drain the previous camera's last frame before reusing its worker.
+      await this.pending;
+      return signal.aborted ? null : this.runner;
+    }
+    const job = this.job ?? prepareCachedRunner(tier);
+    this.job = job;
+    const cancel = () => {
+      if (this.job === job) this.dispose();
+    };
+    signal.addEventListener('abort', cancel, { once: true });
+    try {
+      const warm = await job.ready;
+      if (signal.aborted || job.controller.signal.aborted) return null;
+      const selected = navigator.onLine ? tier : ((await cachedTier(tier)) ?? tier);
+      if (signal.aborted || job.controller.signal.aborted) return null;
+      const runner = warm ?? (await startRunner(selected, job.controller.signal));
+      if (!runner || signal.aborted || job.controller.signal.aborted) return null;
+      this.runner = {
+        tier: runner.tier,
+        detect: async (video, time) => {
+          const frame = runner.detect(video, time);
+          this.pending = frame;
+          try {
+            return await frame;
+          } finally {
+            if (this.pending === frame) this.pending = undefined;
+          }
+        },
+      };
+      return this.runner;
+    } finally {
+      signal.removeEventListener('abort', cancel);
+    }
+  }
 }

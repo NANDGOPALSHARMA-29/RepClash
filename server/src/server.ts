@@ -1,12 +1,18 @@
+import { seedCampaign } from './services/seedCampaign';
 import { initializeMissions } from './services/missions';
 import { startLeagues } from './services/leagues';
 import { initializeAchievements } from './services/achievements';
 import { createApp } from './app';
 import { connectDB, disconnectDB } from './config/db';
 import { env } from './config/env';
+import { Follow } from './models/Follow';
+import { initializeProfiles } from './models/User';
 
 async function start() {
   await connectDB();
+  await Follow.createIndexes();
+  await initializeProfiles();
+  await seedCampaign();
   await initializeAchievements();
   await initializeMissions();
   const timer = await startLeagues();
