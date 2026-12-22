@@ -1,3 +1,4 @@
+import { cachedTier } from './poseAssets';
 import type { NormalizedLandmark } from '@mediapipe/tasks-vision';
 import type { PoseTier } from './posePerformance';
 
@@ -77,12 +78,28 @@ async function workerRunner(tier: PoseTier, signal: AbortSignal): Promise<Runner
   }
 }
 
-export async function startRunner(tier: PoseTier, signal: AbortSignal): Promise<Runner | null> {
-  if (
+function canUseWorker() {
+  return (
     typeof Worker !== 'undefined' &&
     typeof OffscreenCanvas !== 'undefined' &&
     typeof createImageBitmap === 'function'
-  ) {
+  );
+}
+
+// Prepare a fresh worker for returning users, without opening a camera or retaining previous frames.
+export function prepareCachedRunner(tier: PoseTier) {
+  const controller = new AbortController();
+  const ready = cachedTier(tier)
+    .then(async (cached) => {
+      if (!cached || controller.signal.aborted || !canUseWorker()) return null;
+      return workerRunner(cached, controller.signal);
+    })
+    .catch(() => null);
+  return { controller, ready };
+}
+
+export async function startRunner(tier: PoseTier, signal: AbortSignal): Promise<Runner | null> {
+  if (canUseWorker()) {
     try {
       return await workerRunner(tier, signal);
     } catch (error) {

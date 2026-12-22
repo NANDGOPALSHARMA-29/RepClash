@@ -40,6 +40,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,ico,png,webp,svg,woff2,ttf}'],
         // Keep the MediaPipe runtime out of the landing page installation.
         globIgnores: ['**/poseLandmarker-*.js', '**/poseWorker-*.js'],
@@ -54,7 +55,7 @@ export default defineConfig({
           },
           {
             urlPattern:
-              /^https:\/\/(?:cdn\.jsdelivr\.net\/npm\/@mediapipe\/tasks-vision@[^/]+\/wasm\/|storage\.googleapis\.com\/mediapipe-models\/pose_landmarker\/)/,
+              /^https:\/\/cdn\.jsdelivr\.net\/npm\/@mediapipe\/tasks-vision@[^/]+\/wasm\//,
             handler: 'CacheFirst',
             options: { cacheName: 'pose-assets-v1', cacheableResponse: { statuses: [0, 200] } },
           },

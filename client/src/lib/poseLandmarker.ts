@@ -1,10 +1,10 @@
+import { modelBytes } from './poseAssets';
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision';
 import { lighterTier, type PoseTier } from './posePerformance';
 
 const DEFAULT_WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm';
-const MODEL_ROOT = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker';
 
-// This module is imported only after the workout camera starts.
+// Loaded only on the workout route.
 export async function createTracker(
   preferred: PoseTier,
   cancelled: () => boolean,
@@ -17,8 +17,16 @@ export async function createTracker(
   const customModel = import.meta.env.VITE_POSE_MODEL_URL;
   let tier = preferred;
   while (!cancelled()) {
-    const name = 'pose_landmarker_' + tier;
-    const modelAssetPath = customModel || MODEL_ROOT + '/' + name + '/float16/1/' + name + '.task';
+    let asset;
+    try {
+      asset = customModel
+        ? { modelAssetPath: customModel }
+        : { modelAssetBuffer: await modelBytes(tier) };
+    } catch (error) {
+      if (tier === 'lite') throw error;
+      tier = lighterTier(tier);
+      continue;
+    }
     // Keep shader compilation off the rendering path on low-end phones.
     const delegates =
       tier === 'lite' && useModule ? (['CPU', 'GPU'] as const) : (['GPU', 'CPU'] as const);
@@ -26,7 +34,7 @@ export async function createTracker(
       if (cancelled()) return null;
       try {
         const tracker = await PoseLandmarker.createFromOptions(vision, {
-          baseOptions: { modelAssetPath, delegate },
+          baseOptions: { ...asset, delegate },
           runningMode: 'VIDEO',
           numPoses: 1,
           minPoseDetectionConfidence: 0.4,

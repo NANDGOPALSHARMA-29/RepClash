@@ -1,4 +1,5 @@
 import { ghostReps, type RecordSet } from '../lib/playerProgress';
+import './workoutScreen.css';
 import { useLocation } from 'react-router-dom';
 import { useEffectEvent } from 'react';
 import athlete from '../assets/pushup.png';
@@ -6,6 +7,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
+  Maximize,
+  Minimize,
   Timer,
   ShieldCheck,
   RotateCcw,
@@ -50,6 +53,33 @@ function createClientSessionId(): string {
 }
 
 export function WorkoutPage() {
+  const container = useRef<HTMLDivElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    const changed = () => {
+      if (!document.fullscreenElement) setExpanded(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setExpanded(false);
+    };
+    document.addEventListener('fullscreenchange', changed);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('fullscreenchange', changed);
+      document.removeEventListener('keydown', escape);
+    };
+  }, []);
+  function shrink() {
+    setExpanded(false);
+    if (document.fullscreenElement && document.fullscreenElement === container.current) {
+      void document.exitFullscreen().catch(() => {});
+    }
+  }
+  function expand() {
+    setExpanded(true);
+    // CSS viewport mode also works without the element fullscreen API.
+    void container.current?.requestFullscreen?.().catch(() => {});
+  }
   const navigate = useNavigate();
   const ghost: RecordSet | undefined = useLocation().state?.ghost;
   const activeMs = useRef(0);
@@ -188,9 +218,14 @@ export function WorkoutPage() {
       ? 'Camera unavailable'
       : 'Couldn’t start tracking';
   return (
-    <div className="flex flex-col gap-3 h-[calc(100svh-11rem)] lg:h-[calc(100svh-4rem)] min-h-[370px]">
+    <div
+      ref={container}
+      data-expanded={expanded}
+      data-live={ready || loading}
+      className="workout-screen flex flex-col gap-3 h-[calc(100svh-11rem)] lg:h-[calc(100svh-4rem)] min-h-[370px]"
+    >
       {ghost && (
-        <div className="flex justify-between items-center px-3 py-2 rounded-xl bg-lime-dim text-xs sm:text-base font-bold tabular-nums">
+        <div className="workout-ghost flex justify-between items-center px-3 py-2 rounded-xl bg-lime-dim text-xs sm:text-base font-bold tabular-nums">
           <span>
             Ghost {rival}/{ghost.reps}
           </span>
@@ -200,7 +235,7 @@ export function WorkoutPage() {
           <span>{formatDuration(ghost.duration - elapsedSeconds)} left</span>
         </div>
       )}
-      <div className="relative flex-1 min-h-0 overflow-hidden rounded-2xl border border-line bg-black">
+      <div className="workout-preview relative flex-1 min-h-0 overflow-hidden rounded-2xl border border-line bg-black">
         <video
           ref={videoRef}
           playsInline
@@ -228,8 +263,9 @@ export function WorkoutPage() {
               />
               <h1 className="sport text-4xl sm:text-5xl">Set up your camera</h1>
               <p className="text-ink-secondary text-sm leading-relaxed mt-3">
-                Prop your device near floor level, facing your side at 90°. Move back until your
-                head, hands and feet fit in the frame. Use good lighting.
+                Turn your phone sideways for a wider view. Prop your device near floor level, facing
+                your side at 90°. Move back until your head, hands and feet fit in the frame. Use
+                good lighting.
               </p>
               <p className="text-ink-secondary text-sm mt-2">
                 Allow camera access, press Start and hold a straight plank. First setup requires an
@@ -252,7 +288,13 @@ export function WorkoutPage() {
                   ? 'Preparing the first camera frame…'
                   : 'Camera connected. Loading pose tracking…'}
             </p>
-            <Button variant="secondary" onClick={stopCamera}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                shrink();
+                stopCamera();
+              }}
+            >
               Cancel
             </Button>
           </div>
@@ -268,11 +310,12 @@ export function WorkoutPage() {
                 : 'Check your camera and connection, then try again.'}
             </p>
             <Button onClick={() => void startCamera()}>Try again</Button>
+            {expanded && <button onClick={shrink}>Exit full screen</button>}
           </div>
         )}
         {ready && (
           <>
-            <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-1 p-2 sm:p-5 bg-gradient-to-b from-black/85 to-transparent">
+            <div className="workout-toolbar absolute inset-x-0 top-0 flex items-center justify-between gap-1 p-2 sm:p-5 bg-gradient-to-b from-black/85 to-transparent">
               <Badge tone={paused ? 'neutral' : tracking ? 'lime' : !active ? 'ok' : 'warn'}>
                 {paused
                   ? 'Paused'
@@ -291,6 +334,13 @@ export function WorkoutPage() {
               <div className="flex">
                 <button
                   className="size-11 grid place-items-center"
+                  aria-label={expanded ? 'Exit full screen' : 'Full screen'}
+                  onClick={expanded ? shrink : expand}
+                >
+                  {expanded ? <Minimize size={19} /> : <Maximize size={19} />}
+                </button>
+                <button
+                  className="size-11 grid place-items-center"
                   aria-label="Flip camera"
                   onClick={() => {
                     if (active) handlePause();
@@ -304,6 +354,7 @@ export function WorkoutPage() {
                   aria-label="Stop camera"
                   onClick={() => {
                     if (active) handlePause();
+                    shrink();
                     stopCamera();
                   }}
                 >
@@ -311,7 +362,7 @@ export function WorkoutPage() {
                 </button>
               </div>
             </div>
-            <div className="absolute left-4 sm:left-8 bottom-20 drop-shadow-[0_2px_5px_black]">
+            <div className="workout-reps absolute left-4 sm:left-8 bottom-20 drop-shadow-[0_2px_5px_black]">
               <b
                 key={pushUp.reps}
                 className="metric inline-block sport text-[clamp(5rem,14svh,10rem)] text-lime leading-none"
@@ -323,7 +374,7 @@ export function WorkoutPage() {
             <div
               role="status"
               className={
-                'absolute bottom-2 inset-x-2 rounded-xl bg-canvas/90 p-3 text-center text-sm sm:text-base font-semibold ' +
+                'workout-feedback absolute bottom-2 inset-x-2 rounded-xl bg-canvas/90 p-3 text-center text-sm sm:text-base font-semibold ' +
                 (tracking ? 'text-lime' : active ? 'text-status-warn' : 'text-ink')
               }
             >
@@ -332,12 +383,12 @@ export function WorkoutPage() {
           </>
         )}
       </div>
-      <p className="flex justify-center items-center text-xs text-ink-secondary gap-2">
+      <p className="workout-privacy flex justify-center items-center text-xs text-ink-secondary gap-2">
         <ShieldCheck size={16} className="text-lime" />
         On-device tracking · Video is never uploaded
       </p>
       {(ready || paused) && (
-        <div className="flex gap-2 shrink-0">
+        <div className="workout-controls flex gap-2 shrink-0">
           {active ? (
             <Button fullWidth size="lg" variant="secondary" onClick={handlePause}>
               <Pause size={18} />
