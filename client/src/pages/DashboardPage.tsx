@@ -5,6 +5,7 @@ import { PlayerAvatar, PlayerTitle } from '../components/workout/Collection';
 import { StatNumber } from '../components/ui/StatNumber';
 import { Bar, MissionList } from '../components/workout/Player';
 import { LoadStatus } from '../components/workout/Progress';
+import { LiveCombatCard } from '../components/workout/LiveCombatCard';
 import { Card } from '../components/ui/Card';
 import { AvatarFace } from '../components/ui/AvatarFace';
 import { useAuth } from '../context/AuthContext';
@@ -85,6 +86,7 @@ export function DashboardPage() {
       <LoadStatus data={data} />
       <div className="grid gap-6 xl:grid-cols-[1.25fr_1fr] items-start">
         <div className="space-y-6 min-w-0">
+          <LiveCombatCard combat={stats.combat} />
           <Card className="relative isolate overflow-hidden">
             <img
               src={athlete}
@@ -110,7 +112,7 @@ export function DashboardPage() {
                 <Bar segmented value={stats.todayReps} target={target} />
               </div>
             )}
-            <Link to="/workout" className="action w-full">
+            <Link to="/workout" className="action secondary w-full">
               <Dumbbell size={20} />
               {percent === 100 ? 'Goal reached · Start set' : 'Start set'}
             </Link>

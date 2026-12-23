@@ -157,6 +157,38 @@ export function ProfilePage() {
               )}
             </Card>
           </div>
+          {stats.combat && (
+            <Card className="space-y-3">
+              <h2 className="section-title">Live battles</h2>
+              <p>
+                {stats.combat.stats.total} battles · {stats.combat.stats.wins}W ·{' '}
+                {stats.combat.stats.losses}L · {stats.combat.stats.draws}D
+              </p>
+              <p className="text-sm text-ink-secondary">
+                {stats.combat.stats.winRate}% wins · {stats.combat.stats.streak} win streak · Best{' '}
+                {stats.combat.stats.best} · {stats.combat.stats.reps} reps · {stats.combat.stats.xp}{' '}
+                XP
+              </p>
+              {stats.combat.recent.map((b) => (
+                <div key={b.id} className="border-t border-line pt-2 text-sm">
+                  <div className="flex gap-2">
+                    <strong className="text-lime">{b.result}</strong>
+                    <span className="truncate flex-1">{b.opponent}</span>
+                    <b>
+                      {b.score} – {b.against}
+                    </b>
+                  </div>
+                  <p className="text-xs text-ink-secondary">
+                    {new Date(b.finished).toLocaleString()} · +{b.xp} XP
+                    {b.reason === 'forfeit' ? ' · Forfeit' : ''}
+                  </p>
+                </div>
+              ))}
+              <Link className="action secondary w-full" to="/clash">
+                Go to Arena
+              </Link>
+            </Card>
+          )}
           {!!upcoming.length && (
             <Card padding="sm">
               <h2 className="section-title mb-1">Within reach</h2>

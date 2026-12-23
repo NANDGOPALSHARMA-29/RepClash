@@ -1,3 +1,5 @@
+import { battleHistory } from '../models/Battle';
+import { MATCH_DURATION_SECONDS } from '../services/combatRules';
 import { portraitsFor } from '../services/portraits';
 import { dailyWorkouts, workoutTotals } from '../services/workoutStats';
 import { dateKey, dayStart, DAY, indiaDate } from '../utils/indiaTime';
@@ -134,6 +136,7 @@ export async function getWorkoutStats(req: Request, res: Response): Promise<void
     missionPlans: plans,
     achievements: await getAchievements(userId, daily, todayKey, plans),
     ...workoutTotals(daily, now),
+    combat: { duration: MATCH_DURATION_SECONDS, ...(await battleHistory(String(userId))) },
     weeklyActivity,
     portrait,
     days: daily,

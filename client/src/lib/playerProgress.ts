@@ -20,7 +20,33 @@ export type Day = {
   sets: number;
   best: number;
 };
+export type BattleStats = {
+  total: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  best: number;
+  reps: number;
+  streak: number;
+  xp: number;
+  winRate: number;
+};
+export type CombatHistory = {
+  duration: number;
+  stats: BattleStats;
+  recent: {
+    id: string;
+    opponent: string;
+    score: number;
+    against: number;
+    result: string;
+    xp: number;
+    finished: number;
+    reason: string;
+  }[];
+};
 export type HistoryStats = {
+  combat?: CombatHistory;
   portrait?: string;
   missionPlans?: MissionPlan[];
   days: Day[];
@@ -79,7 +105,7 @@ export function buildProgress(sessions: Session[], history?: HistoryStats, now =
   let camera = 0,
     wins = 0,
     returns = 0;
-  let xp = 0,
+  let xp = history?.combat?.stats.xp ?? 0,
     best = 0,
     longest = 0,
     run = 0,
@@ -136,6 +162,7 @@ export function buildProgress(sessions: Session[], history?: HistoryStats, now =
     };
   });
   return {
+    combat: history?.combat,
     portrait: history?.portrait,
     days,
     morningDone: mornings.has(today),

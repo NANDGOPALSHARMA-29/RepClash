@@ -33,7 +33,7 @@ export function AppLayout() {
   const training = pathname.startsWith('/workout');
   const { user } = useAuth();
   const arena = ARENA.some((item) => item.to === pathname);
-  const section = arena
+  const section = arena || pathname === '/clash/live'
     ? '/clash'
     : pathname.startsWith('/players')
       ? '/activity'

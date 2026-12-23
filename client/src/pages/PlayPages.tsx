@@ -2,6 +2,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Ghost, Swords } from 'lucide-react';
 import { ShareAction } from '../components/ui/ShareAction';
 import { SessionRow } from '../components/workout/SessionRow';
+import { LiveCombatCard } from '../components/workout/LiveCombatCard';
 import { Card } from '../components/ui/Card';
 import { LoadStatus } from '../components/workout/Progress';
 import { useWorkouts } from '../hooks/useWorkouts';
@@ -28,8 +29,9 @@ export function ClashPage() {
         </Card>
       )}
       <LoadStatus data={data} />
+      <LiveCombatCard combat={data.stats.combat} />
       {!data.loading && (
-        <Card highlight padding="lg" className="relative isolate overflow-hidden space-y-4">
+        <Card padding="lg" className="relative isolate overflow-hidden space-y-4">
           <Ghost
             className="absolute -right-4 top-4 size-32 text-rival/10 -z-10 -rotate-12"
             strokeWidth={1}

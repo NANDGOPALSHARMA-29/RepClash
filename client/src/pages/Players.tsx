@@ -36,6 +36,7 @@ type PlayerStats = {
   weeklyReps: number;
   best: number;
   missionXp: number;
+  combatXp?: number;
 };
 type Profile = Person &
   Social & { equipment: Equipment; badges: DisplayBadge[]; stats: PlayerStats };
@@ -55,7 +56,7 @@ export function FindPlayers() {
 }
 
 function PlayerStatsPanel({ stats }: { stats: PlayerStats }) {
-  const xp = stats.lifetimeReps * REP_XP + stats.missionXp;
+  const xp = stats.lifetimeReps * REP_XP + stats.missionXp + (stats.combatXp ?? 0);
   const { level } = levelProgress(xp);
   return (
     <section aria-label="Player stats" className="space-y-3">

@@ -1,1 +1,7 @@
-{} 
+{
+  "private": true,
+  "scripts": {
+    "combat:local": "npm --prefix server run build && npm --prefix client run build && node server/combat.browser.cjs --manual",
+    "test:combat": "npm --prefix server run build && npm --prefix client run build && node server/check-combat.cjs"
+  }
+}

@@ -74,4 +74,7 @@ All push-up detection thresholds live in `client/src/lib/pushUpConfig.ts` (`upAn
 
 - Serve the frontend over **HTTPS** (required for device camera access and PWA installation outside `localhost`).
 - Set `NODE_ENV=production`, `COOKIE_SECURE=true`, and `CLIENT_ORIGIN=https://<your-frontend-domain>` on the backend.
-- The backend `dist/` and frontend `client/dist/` are ready for deployment and future Capacitor Android packaging.
+- Use a private JWT_SECRET and set VITE_API_URL to the public HTTPS API including /api, or serve /api on the frontend origin.
+- Run one long-lived Node backend per database. Stop the old process before starting the next. Startup voids unfinished battles.
+- Forward WebSocket upgrades for /api/socket.io/ to that process. Confirm both authenticated clients connect through the public proxy, then complete the [combat device checks](docs/combat.md).
+- Keep local test commands and development dependencies out of the production service. Serve client/dist and run npm --prefix server start after building.

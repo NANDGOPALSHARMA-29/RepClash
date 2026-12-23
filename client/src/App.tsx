@@ -9,6 +9,7 @@ import { SignupPage } from './pages/SignupPage';
 
 import { WorkoutSummaryPage } from './pages/WorkoutSummaryPage';
 
+const CombatPage = lazy(() => import('./pages/CombatPage'));
 const AppLayout = lazy(async () => ({
   default: (await import('./components/layout/AppLayout')).AppLayout,
 }));
@@ -75,6 +76,7 @@ function App() {
                 </Suspense>
               }
             >
+              <Route path="/clash/live" element={<CombatPage />} />
               <Route path="/clash" element={<ClashPage />} />
               <Route path="/campaign" element={<CampaignPage />} />
               <Route path="/missions" element={<Navigate to="/dashboard" replace />} />

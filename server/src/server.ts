@@ -1,3 +1,6 @@
+import { createServer } from 'node:http';
+import { attachCombat } from './services/combat';
+import { initializeBattles } from './models/Battle';
 import { seedCampaign } from './services/seedCampaign';
 import { initializeMissions } from './services/missions';
 import { startLeagues } from './services/leagues';
@@ -19,17 +22,27 @@ async function start() {
   const timer = await startLeagues();
   const app = createApp();
 
-  const server = app.listen(env.PORT, () => {
+  await initializeBattles();
+  const server = createServer(app);
+  const io = attachCombat(server);
+  server.listen(env.PORT, () => {
     console.log(`REP-CLASH API running on http://localhost:${env.PORT} (${env.NODE_ENV})`);
   });
 
-  const shutdown = (signal: string) => {
+  let stopping = false;
+  const shutdown = async (signal: string) => {
+    if (stopping) return;
+    stopping = true;
     console.log(`${signal} received, shutting down...`);
     clearInterval(timer);
-    server.close(async () => {
+    try {
+      await io.shutdownCombat();
       await disconnectDB();
       process.exit(0);
-    });
+    } catch (error) {
+      console.error('Shutdown failed', error);
+      process.exit(1);
+    }
   };
 
   process.on('SIGINT', () => shutdown('SIGINT'));

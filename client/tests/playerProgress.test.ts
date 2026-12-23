@@ -26,6 +26,22 @@ assert.equal(empty.xp, 0);
 assert.equal(empty.currentStreak, 0);
 assert.equal(empty.ghost, null);
 const first = set('a', 10);
+const veteran = buildProgress([], {
+  days: [],
+  combat: {
+    duration: 30,
+    recent: [],
+    stats: {
+      total: 5, wins: 5, losses: 0, draws: 0, winRate: 100,
+      reps: 100, best: 20, streak: 5, xp: 500,
+    },
+  },
+}, now);
+assert.equal(veteran.level, 2);
+assert.equal(veteran.lifetimeReps, 0);
+assert.equal(veteran.lifetimeSessions, 0);
+assert.equal(veteran.ghost, null);
+assert.equal(sessionRewards(veteran, first).xp, sessionRewards(empty, first).xp);
 const catalog = {
   missionPlans: [
     {

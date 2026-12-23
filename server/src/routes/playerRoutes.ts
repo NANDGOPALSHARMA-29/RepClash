@@ -1,3 +1,4 @@
+import { battleHistory } from '../models/Battle';
 import { Router, type RequestHandler } from 'express';
 import { Types } from 'mongoose';
 import { requireAuth } from '../middleware/auth';
@@ -81,6 +82,7 @@ playerRouter.get('/:id', async (req, res) => {
     publicStats(id),
     portraitsFor([id]),
   ]);
+  const { stats: { xp: combatXp } } = await battleHistory(String(id));
   const earned = new Set(keys);
   const badges = items
     .filter((b) => earned.has(b.key))
@@ -98,7 +100,7 @@ playerRouter.get('/:id', async (req, res) => {
     ...summary(player),
     portrait: portraits.get(String(id)),
     ...social,
-    stats,
+    stats: combatXp ? { ...stats, combatXp } : stats,
     badges,
     equipment: {
       badge: equipped(player.equipment?.badge),
