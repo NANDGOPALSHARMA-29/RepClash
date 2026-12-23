@@ -20,7 +20,7 @@ export function WorkoutPreview() {
       aria-label="Example workout preview with side-view pose tracking, timer and rep count"
     >
       <div className="feed">
-        <img src={athlete} alt="Athlete performing a push-up in side view" fetchPriority="high" />
+        <img src={athlete} alt="Athlete performing a push-up in side view" loading="lazy" />
         <svg className="pose" viewBox="0 0 1536 1024" aria-hidden="true">
           <polyline points={joints.join(' ')} fill="none" stroke="currentColor" strokeWidth="5" />
           {joints.map(([x, y]) => (
@@ -37,7 +37,7 @@ export function WorkoutPreview() {
             00:42
           </span>
           <button
-            aria-label="Show pose overlay"
+            aria-label="Pose overlay"
             aria-pressed={overlay}
             title={overlay ? 'Hide pose overlay' : 'Show pose overlay'}
             onClick={() => setOverlay(!overlay)}
@@ -49,14 +49,14 @@ export function WorkoutPreview() {
       <figcaption>
         <span className="float-tag tracking-label">
           <i />
-          Tracking active
+          Overlay {overlay ? 'on' : 'off'}
         </span>
         <span className="float-tag demo-count">
           <b className="sport">12</b> Reps
         </span>
         <span className="float-tag form-label">
           <CircleCheck size="1.45em" />
-          Good form
+          Example set
         </span>
       </figcaption>
     </figure>

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import './landing.css';
 import { LandingHeader, LandingLinks } from '../components/layout/LandingHeader';
+import { WorkoutPreview } from '../components/workout/WorkoutPreview';
 import { DashboardPreview } from '../components/workout/DashboardPreview';
 import { BrandMark } from '../components/ui/BrandMark';
 import heroPhoto from '../assets/hero-pushup.webp';
@@ -124,6 +125,22 @@ export function LandingPage() {
           </div>
         </section>
 
+        <section className="wrap chapter experience" data-reveal>
+          <div>
+            <p className="eyebrow">Camera preview</p>
+            <h2 className="sport">
+              See the <span>full rep.</span>
+            </h2>
+            <p>
+              Set your phone to the side. Lower, then press back up. Toggle the overlay to see the
+              joints tracked during a set.
+            </p>
+            <Link className="text-link" to={start}>
+              Try the counter <ArrowRight size={18} />
+            </Link>
+          </div>
+          <WorkoutPreview />
+        </section>
         <section className="wrap chapter" id="features">
           <div data-reveal>
             <p className="eyebrow">Features</p>
@@ -217,8 +234,38 @@ export function LandingPage() {
               {user ? 'See my overview' : 'Start tracking'} <ArrowRight size={18} />
             </Link>
           </div>
-          <DashboardPreview />
+          {user ? (
+            <DashboardPreview />
+          ) : (
+            <div className="space-y-4">
+              <p className="eyebrow">Arena + Feed</p>
+              <h3>Chase a record together</h3>
+              <p>
+                Race your best pace, clear campaign bosses and climb the weekly league. Follow other
+                players to see their records and leave a little respect.
+              </p>
+              <Link className="action secondary" to="/activity">
+                Sign in to see your feed
+              </Link>
+            </div>
+          )}
         </section>
+        {user && (
+          <section className="wrap chapter" data-reveal>
+            <p className="eyebrow">Arena + Feed</p>
+            <h2 className="sport">
+              Bring a <span>rival.</span>
+            </h2>
+            <div className="flex flex-wrap gap-4">
+              <Link className="action" to="/clash">
+                Open Arena
+              </Link>
+              <Link className="action secondary" to="/activity">
+                See your feed
+              </Link>
+            </div>
+          </section>
+        )}
         <section id="privacy" className="wrap chapter privacy" data-reveal>
           <div className="device" aria-hidden="true">
             <div>

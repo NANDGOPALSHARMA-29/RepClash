@@ -5,9 +5,11 @@ import { Shield, RefreshCw, ArrowUp, ArrowDown, ChevronRight, Trophy } from 'luc
 import { api } from '../lib/api';
 import { useIndiaDay } from '../hooks/useIndiaDay';
 import { Card } from '../components/ui/Card';
+import { ShareAction } from '../components/ui/ShareAction';
+import { SeasonClock } from '../components/ui/SeasonClock';
 import { FindPlayers } from './Players';
 type Tier = { index: number; name: string; description: string; color: string };
-type Board = {
+export type Board = {
   start: string;
   end: string;
   players: number;
@@ -69,7 +71,8 @@ function Standings({ board, select }: { board: Board; select: (tier: number) => 
           <Shield size={40} style={{ color: league.color }} fill={league.color + '22'} />
           <div>
             <p className="uppercase tracking-widest text-[10px] font-semibold text-ink-secondary">
-              {own ? 'Your league' : 'Viewing league'} · {players} players
+              {own ? 'Your league' : 'Viewing league'} · {players}{' '}
+              {players === 1 ? 'player' : 'players'}
             </p>
             <h2 className="sport text-4xl" style={{ color: league.color }}>
               {league.name}
@@ -84,7 +87,9 @@ function Standings({ board, select }: { board: Board; select: (tier: number) => 
               </b>
               <span
                 className="text-sm font-bold"
-                style={{ color: me.movement < 0 ? '#fda4af' : league.color }}
+                style={{
+                  color: me.movement < 0 ? 'var(--color-status-warn)' : 'var(--color-lime)',
+                }}
               >
                 {me.movement > 0
                   ? 'Promotion zone'
@@ -94,7 +99,9 @@ function Standings({ board, select }: { board: Board; select: (tier: number) => 
               </span>
             </div>
             <p className="text-sm text-ink-secondary mt-2">
-              {me.days} active days · {me.missions} missions · {me.wins} daily wins
+              {me.days} active {me.days === 1 ? 'day' : 'days'} · {me.missions}{' '}
+              {me.missions === 1 ? 'mission' : 'missions'} · {me.wins} daily{' '}
+              {me.wins === 1 ? 'win' : 'wins'}
             </p>
           </>
         ) : own ? (
@@ -107,7 +114,7 @@ function Standings({ board, select }: { board: Board; select: (tier: number) => 
           </button>
         )}
         <p className="text-xs text-ink-secondary mt-4">
-          Season ends {seasonDate(board.end)} at 00:00 IST
+          <SeasonClock end={board.end} /> · Ends {seasonDate(board.end)} at 00:00 IST
         </p>
       </Card>
       {previous && (
@@ -115,7 +122,7 @@ function Standings({ board, select }: { board: Board; select: (tier: number) => 
           to="/profile#achievements"
           className="flex gap-3 items-center rounded-xl border border-line bg-surface px-4 py-3"
         >
-          <Trophy className="text-amber-300 shrink-0" size={22} />
+          <Trophy className="text-gold shrink-0" size={22} />
           <div className="grow">
             <p className="font-bold text-sm">
               Last finish · #{previous.rank} in {tiers[previous.tier]?.name}
@@ -150,10 +157,16 @@ function Standings({ board, select }: { board: Board; select: (tier: number) => 
                   key={r.id}
                   className={
                     'group relative flex items-center px-3 sm:px-4 py-3 gap-2 sm:gap-3 tabular-nums hover:bg-white/5 focus-within:ring-2 focus-within:ring-inset focus-within:ring-lime ' +
-                    (r.self ? 'bg-lime-dim text-lime' : '')
+                    (r.self ? 'bg-lime-dim text-lime' : 'text-rival')
                   }
                 >
-                  <b className={'min-w-7 ' + (r.rank <= 3 ? 'text-amber-300' : '')}>#{r.rank}</b>
+                  <b
+                    className={
+                      'min-w-7 ' + (['text-gold', 'text-silver', 'text-bronze'][r.rank - 1] ?? '')
+                    }
+                  >
+                    #{r.rank}
+                  </b>
                   <Link
                     className="min-w-0 grow group-hover:text-lime focus-visible:text-lime after:absolute after:inset-0"
                     aria-label={r.self ? 'View your profile' : 'View profile for ' + r.name}
@@ -173,7 +186,7 @@ function Standings({ board, select }: { board: Board; select: (tier: number) => 
                     <ArrowDown
                       aria-label="Demotion zone"
                       size={16}
-                      className="text-rose-300 shrink-0"
+                      className="text-status-warn shrink-0"
                     />
                   ) : null}
                   <b className="text-sm whitespace-nowrap">{r.points} LP</b>
@@ -284,7 +297,7 @@ export function LeaderboardPage() {
     };
   }, [day, revision, tier]);
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="flex justify-between items-center gap-2">
         <h1 className="sport text-3xl sm:text-5xl">Weekly leaderboard</h1>
         <button
@@ -299,7 +312,14 @@ export function LeaderboardPage() {
           <RefreshCw size={18} />
         </button>
       </div>
-      <FindPlayers />
+      <div className="flex flex-wrap justify-between items-center gap-2">
+        <FindPlayers />
+        <ShareAction
+          label="Invite rival"
+          text="Join me in this week’s REP-CLASH leagues."
+          path="/leaderboard"
+        />
+      </div>
       {error ? (
         <p role="alert">Rankings unavailable. Refresh to try again.</p>
       ) : !board ? (

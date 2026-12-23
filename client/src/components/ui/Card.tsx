@@ -9,8 +9,8 @@ interface CardProps extends HTMLAttributes<HTMLDivElement> {
 const paddingClasses = {
   none: '',
   sm: 'p-4',
-  md: 'p-5',
-  lg: 'p-6 sm:p-7',
+  md: 'p-4 sm:p-6',
+  lg: 'p-6',
 };
 
 export function Card({
@@ -25,7 +25,7 @@ export function Card({
       className={[
         'rounded-2xl border transition-colors',
         highlight
-          ? 'bg-surface border-lime-border shadow-[inset_0_1px_0_0_rgba(200,255,0,0.08)]'
+          ? 'bg-surface border-lime-border'
           : 'bg-surface border-line',
         paddingClasses[padding],
         className,

@@ -49,8 +49,8 @@ function Sheet({ children, close, title }: { children: ReactNode; close: () => v
   return (
     <dialog className="journey-sheet" aria-label={title} ref={ref} onCancel={close}
       onClick={e => { if (e.target === e.currentTarget) close(); }}>
-      <div className="space-y-4 p-5 sm:p-7">
-        <button className="float-right rounded-full bg-white/10 p-2" aria-label="Close" onClick={close}><X size={18}/></button>
+      <div className="space-y-4 p-4 sm:p-6">
+        <button className="float-right rounded-xl bg-surface-raised p-3" aria-label="Close" onClick={close}><X size={18}/></button>
         {children}
       </div>
     </dialog>
@@ -106,9 +106,9 @@ function Challenges({ level, world, p, close }: { level: Level; world: World; p:
             </p>
             <p className="text-xs text-ink-secondary">Stop for pain or fatigue. Rest never resets progress. Online verification uses movement angles and timing, never video.</p>
             {p.restUntil ? <Rest until={p.restUntil}/> :
-              <button className="action w-full" disabled={busy} onClick={() => begin(p.calibration ? 0 : next._id)}>
+              <button className="action w-full trial-start" disabled={busy} onClick={() => begin(p.calibration ? 0 : next._id)}>
                 <Camera size={18}/>{busy ? 'Preparing…' : p.calibration ? 'Start calibration' :
-                  'Open camera · ' + (next.target! - p.credit) + ' reps left'}
+                  'Start challenge · ' + (next.target! - p.credit) + ' reps left'}
               </button>}
             {error && <p role="alert">{error}</p>}
           </>}
@@ -332,7 +332,7 @@ function MapView({ map }: { map: JourneyMap }) {
         <p className="text-sm text-ink-secondary">Each chapter boss becomes your profile avatar when you defeat them. Switch avatars here or remove one to show your initial.</p>
         {p.unlocked.map(id => <div className="flex items-center gap-2 text-sm" key={id}>
           {id === 11 ? <Crown/> : <img src={chapters[id-1].image} alt="" width="48"/>}
-          <b className="grow">{id === 11 ? 'Ultimate Champion' : chapters[id-1].reward}</b>
+          <b className="grow">{p.portrait===id && <span className="block eyeline text-lime">Equipped</span>}{id === 11 ? 'Ultimate Champion' : chapters[id-1].reward}</b>
           <button className="action secondary" disabled={busy || (id === 11 && p.claimed.includes(id))}
             onClick={() => claim(p.portrait === id ? 0 : id)}>
             {p.portrait === id ? 'Remove' : !p.claimed.includes(id) ? 'Claim' : id === 11 ? 'Claimed' : 'Equip'}

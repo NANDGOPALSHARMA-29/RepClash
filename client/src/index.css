@@ -1,30 +1,40 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/dm-sans';
+@import '@fontsource-variable/inter';
+@import '@fontsource/barlow-condensed/latin-700.css';
+@import '@fontsource/barlow-condensed/latin-800.css';
 
 @theme {
-  --color-canvas: #090b0a;
-  --color-surface: #161b17;
-  --color-surface-raised: #202720;
+  --color-canvas: #0a0c0b;
+  --color-surface: #131715;
+  --color-surface-raised: #1b201d;
   --color-surface-hover: #293029;
-  --color-line: #2a312b;
+  --color-line: #2a312c;
   --color-line-strong: #444d45;
 
+  --color-on-lime: #0b1200;
+  --color-rival: #4da3ff;
+  --color-streak: #ff8a3d;
+  --color-gold: #ffc247;
+  --color-silver: #c3cbd1;
+  --color-bronze: #c98755;
+  --color-epic: #a78bfa;
   --color-lime: #c6ff3d;
   --color-lime-hover: #d6ff76;
   --color-lime-dim: rgba(200, 255, 0, 0.12);
   --color-lime-border: rgba(200, 255, 0, 0.32);
 
-  --color-ink: #f5f7f2;
-  --color-ink-secondary: #b2bab1;
-  --color-ink-muted: #9da69c;
+  --color-ink: #f4f6f1;
+  --color-ink-secondary: #aeb6ab;
+  --color-ink-muted: #848d82;
 
   --color-status-ok: #4ade80;
-  --color-status-warn: #fbbf24;
-  --color-status-danger: #f87171;
+  --color-status-warn: #ff9f1c;
+  --color-status-danger: #ff5a5f;
 
   --font-sans:
-    'DM Sans Variable', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-display: Sport, var(--font-sans);
+    'Inter Variable', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Barlow Condensed', var(--font-sans);
 }
 
 @layer base {
@@ -76,7 +86,7 @@ button:not(:disabled) {
   cursor: pointer;
 }
 .sport {
-  font-family: var(--font-display);
+  font-family: Sport, var(--font-display);
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: -0.022em;
@@ -93,7 +103,9 @@ button:not(:disabled) {
   font-weight: 700;
   background: var(--color-lime);
   color: var(--color-canvas);
-  transition: background-color 0.18s, transform 0.18s;
+  transition:
+    background-color 0.18s,
+    transform 0.18s;
 }
 .action:disabled {
   cursor: not-allowed;
@@ -127,14 +139,17 @@ button:not(:disabled) {
   color: var(--color-ink);
   border: 1px solid #383f39;
 }
-.action:enabled:hover, a.action:hover {
+.action:enabled:hover,
+a.action:hover {
   background: var(--color-lime-hover);
   transform: translateY(-2px);
 }
-.action.secondary:enabled:hover, a.action.secondary:hover {
-  background: #202720;
+.action.secondary:enabled:hover,
+a.action.secondary:hover {
+  background: #1b201d;
 }
-.action:enabled:active, a.action:active {
+.action:enabled:active,
+a.action:active {
   transform: scale(0.98);
 }
 /* Change the type scale independently of spacing, touch targets and live reps. */
@@ -149,14 +164,20 @@ button:not(:disabled) {
     --text-4xl: 1.625rem;
     --text-5xl: 2rem;
   }
-  body, dialog {
+  body,
+  dialog {
     font-size: var(--text-base);
     line-height: 1.45;
   }
   :is(h1, h2):is(.sport, .font-display) {
     line-height: 1.15;
   }
-  h1:is(.sport, .font-display) {
+  :root:not(:has(.training)) h1:is(.sport, .font-display) {
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    letter-spacing: -0.015em;
+  }
+  .training h1:is(.sport, .font-display) {
     font-family: var(--font-sans);
     font-size: 1.5rem;
     font-weight: 800;
@@ -172,10 +193,13 @@ button:not(:disabled) {
     font-size: 0.8125rem;
     min-height: 44px;
   }
-  input, select, textarea {
+  input,
+  select,
+  textarea {
     font-size: 1rem;
   }
-  [class~="text-[10px]"], [class~="text-[9px]"] {
+  [class~='text-[10px]'],
+  [class~='text-[9px]'] {
     font-size: 0.6875rem;
   }
 }
@@ -222,9 +246,200 @@ dialog[open] {
     enter 0.2s ease-out,
     hide-toast 0.2s 3s forwards;
 }
+/* Preserve the workout typography and control dimensions. */
+:root:has(.training) {
+  --font-sans: 'DM Sans Variable', system-ui, sans-serif;
+  --font-display: Sport, var(--font-sans);
+  --color-canvas: #090b0a;
+  --color-surface: #161b17;
+  --color-surface-raised: #202720;
+  --color-line: #2a312b;
+  --color-ink: #f5f7f2;
+  --color-ink-secondary: #b2bab1;
+  --color-ink-muted: #9da69c;
+  --color-status-warn: #fbbf24;
+  --color-status-danger: #f87171;
+}
+:root:not(:has(.training)) {
+  font-variant-numeric: tabular-nums;
+  .ui-button {
+    min-height: 44px;
+  }
+  .ui-primary {
+    height: 56px;
+    color: var(--color-on-lime);
+    box-shadow: none;
+    font-weight: 700;
+  }
+  .ui-secondary {
+    background: transparent;
+  }
+  .action {
+    border-radius: 12px;
+    gap: 8px;
+  }
+  .action:not(.secondary) {
+    color: var(--color-on-lime);
+  }
+  .action:not(.small) {
+    min-height: 56px;
+  }
+  .action.secondary {
+    background: transparent;
+    border-color: var(--color-line-strong);
+  }
+  .action:active {
+    transform: scale(0.97);
+  }
+  button:enabled:active:not(.waypoint, .action) {
+    scale: 0.97;
+  }
+  main > div {
+    animation-duration: 150ms;
+  }
+  dialog[open] {
+    border-radius: 20px;
+  }
+}
+.section-title {
+  font: 700 1.375rem/1.15 var(--font-display);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.eyeline {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
 @keyframes hide-toast {
   to {
     opacity: 0;
     visibility: hidden;
+  }
+}
+
+.primary-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: end;
+  color: var(--color-ink-secondary);
+  gap: 4px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  height: 60px;
+  padding-bottom: 4px;
+  transition: color 0.15s;
+}
+.primary-tab[aria-current],
+.primary-tab:hover {
+  color: var(--color-lime);
+}
+.train-tab span {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  height: 40px;
+  width: 56px;
+  background: var(--color-lime);
+  color: var(--color-on-lime);
+  border-radius: 12px;
+}
+.train-tab:active span {
+  transform: scale(0.97);
+}
+.arena-tabs a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  font-size: 0.8125rem;
+  color: var(--color-ink-secondary);
+  border-radius: 8px;
+  transition: background-color 0.15s;
+}
+.arena-tabs a.active {
+  color: var(--color-lime);
+  background-color: var(--color-lime-dim);
+}
+@media (width >= 64rem) {
+  .primary-tab {
+    flex-direction: row;
+    justify-content: start;
+    gap: 12px;
+    font-size: 0.9375rem;
+    padding: 16px;
+    border-radius: 12px;
+  }
+  .primary-tab[aria-current] {
+    background: var(--color-lime-dim);
+  }
+  .primary-tab.train-tab {
+    background: var(--color-lime);
+    color: var(--color-on-lime);
+  }
+  .train-tab span {
+    width: auto;
+    height: auto;
+  }
+  .arena-tabs {
+    max-width: 32rem;
+  }
+}
+
+.goal-track {
+  mask: repeating-linear-gradient(to right, black 0 calc(5% - 3px), transparent calc(5% - 3px) 5%);
+}
+.line-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  font-weight: 600;
+}
+.line-link svg {
+  flex-shrink: 0;
+  width: 20px;
+}
+.line-link > span:nth-last-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.line-link small {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--color-ink-secondary);
+}
+.line-link:hover {
+  background: var(--color-surface-raised);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .battle-split > :first-child {
+    animation: score-in 0.25s ease-out;
+  }
+  .battle-split > :last-child {
+    animation: score-in 0.25s ease-out;
+    --offset: 12px;
+  }
+  @keyframes score-in {
+    from {
+      opacity: 0;
+      transform: translateX(var(--offset, -12px));
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fill-progress {
+    animation: fill-progress 0.35s ease-out;
+    transform-origin: left;
+  }
+  @keyframes fill-progress {
+    from {
+      transform: scaleX(0);
+    }
   }
 }

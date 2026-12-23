@@ -1,4 +1,4 @@
-import { Swords, Map, Trophy, Home, User } from 'lucide-react';
+import { Swords, Dumbbell, Rss, Home, User } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 export interface NavItem {
@@ -10,8 +10,14 @@ export interface NavItem {
 
 export const PRIMARY_NAV_ITEMS: NavItem[] = [
   { to: '/dashboard', label: 'Home', icon: Home },
-  { to: '/clash', label: 'Clash', icon: Swords },
-  { to: '/leaderboard', label: 'Ranks', icon: Trophy },
-  { to: '/campaign', label: 'Campaign', icon: Map },
-  { to: '/profile', label: 'Profile', icon: User },
+  { to: '/activity', label: 'Feed', icon: Rss },
+  { to: '/workout', label: 'Train', icon: Dumbbell, accent: true },
+  { to: '/clash', label: 'Arena', icon: Swords },
+  { to: '/profile', label: 'You', icon: User },
+];
+
+export const ARENA = [
+  { to: '/clash', label: 'Battles' },
+  { to: '/campaign', label: 'Campaign' },
+  { to: '/leaderboard', label: 'Leagues' },
 ];

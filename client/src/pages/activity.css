@@ -24,7 +24,7 @@
     left: -1.2em;
     top: -.45em;
   }
-  .feed-burst::after { left: 1.7em; top: .5em; color: #ffc954; }
+  .feed-burst::after { left: 1.7em; top: .5em; color: var(--color-gold); }
   @keyframes feed-cheer {
     from { transform: translate(-50%, 0) scale(.5); opacity: 0; }
     30% { transform: translate(-50%, -38px) scale(1.2); opacity: 1; }

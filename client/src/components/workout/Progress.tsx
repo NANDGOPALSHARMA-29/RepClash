@@ -1,7 +1,4 @@
-import { StreakFlame } from './Streak';
 import { Link } from 'react-router-dom';
-import { Activity, Gauge, Layers } from 'lucide-react';
-import { StatTile } from '../ui/StatTile';
 import { formatRpm } from '../../lib/format';
 import type { useWorkouts } from '../../hooks/useWorkouts';
 
@@ -12,32 +9,27 @@ export function Metrics({ data }: { data: Data }) {
   const duration = timed.reduce((a, s) => a + s.duration, 0);
   const reps = timed.reduce((a, s) => a + s.reps, 0);
   return (
-    <section className="grid grid-cols-2 md:grid-cols-4 gap-3" aria-label="Workout statistics">
-      <StatTile
-        label="Total reps"
-        value={stats.lifetimeReps.toLocaleString()}
-        sublabel={stats.lifetimeSessions + ' sessions'}
-        icon={Activity}
-        accent
-      />
-      <StatTile
-        label="Daily streak"
-        value={stats.currentStreak + 'd'}
-        sublabel="Consecutive days"
-        icon={StreakFlame}
-      />
-      <StatTile
-        label="Total volume"
-        value={stats.weeklyActivity.reduce((a, d) => a + d.reps, 0)}
-        sublabel="Reps · last 7 days"
-        icon={Layers}
-      />
-      <StatTile
-        label="Avg pace"
-        value={duration ? formatRpm(reps, duration) : '—'}
-        sublabel={'Reps/min · ' + timed.length + ' timed sets'}
-        icon={Gauge}
-      />
+    <section aria-label="Workout statistics">
+      <dl className="grid grid-cols-3 divide-x divide-line text-center">
+        {[
+          [stats.lifetimeReps, 'Lifetime reps'],
+          [stats.best, 'Best set'],
+          [stats.longest + 'd', 'Longest streak'],
+        ].map(([value, label]) => (
+          <div key={label} className="flex flex-col-reverse justify-end gap-1">
+            <dt className="text-xs text-ink-secondary">{label}</dt>
+            <dd className="font-display text-4xl font-extrabold break-all">
+              {value.toLocaleString()}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {!!duration && (
+        <p className="text-center mt-4 text-xs text-ink-secondary">
+          Average pace · {formatRpm(reps, duration)} reps/min across {timed.length} timed{' '}
+          {timed.length === 1 ? 'set' : 'sets'}
+        </p>
+      )}
     </section>
   );
 }

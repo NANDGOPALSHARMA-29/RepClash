@@ -176,10 +176,10 @@ export function PlayerProfile({ id, own = false }: { id: string; own?: boolean }
   );
   if (own)
     return (
-      <Card className="space-y-3">
+      <div className="space-y-2 border-t border-line pt-3">
         {counts}
         <FindPlayers />
-      </Card>
+      </div>
     );
   return (
     <div className="max-w-4xl mx-auto space-y-6">

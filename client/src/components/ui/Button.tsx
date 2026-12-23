@@ -43,6 +43,7 @@ export function Button({
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime',
         'disabled:opacity-50 disabled:pointer-events-none',
         variantClasses[variant],
+        'ui-button ui-' + variant,
         sizeClasses[size],
         fullWidth ? 'w-full' : '',
         className,
