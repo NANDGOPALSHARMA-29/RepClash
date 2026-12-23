@@ -176,9 +176,14 @@ export function PlayerProfile({ id, own = false }: { id: string; own?: boolean }
   );
   if (own)
     return (
-      <div className="space-y-2 border-t border-line pt-3">
-        {counts}
-        <FindPlayers />
+      <div className="flex items-center gap-1.5 text-[13px] text-ink-secondary">
+        <Link className="py-1 hover:text-lime" to={path + '/followers'}>
+          {player.followers} {player.followers === 1 ? 'follower' : 'followers'}
+        </Link>
+        <span aria-hidden>·</span>
+        <Link className="py-1 hover:text-lime" to={path + '/following'}>
+          {player.following} following
+        </Link>
       </div>
     );
   return (

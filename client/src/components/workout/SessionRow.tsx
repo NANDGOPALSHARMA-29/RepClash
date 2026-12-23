@@ -5,6 +5,7 @@ import { Badge } from '../ui/Badge';
 
 interface SessionRowProps {
   session: WorkoutSession;
+  compact?: boolean;
   onDelete?: (session: WorkoutSession) => void;
 }
 
@@ -14,7 +15,8 @@ const syncMeta = {
   local: { label: 'Local', tone: 'neutral' as const, Icon: HardDrive },
 };
 
-export function SessionRow({ session, onDelete }: SessionRowProps) {
+export function SessionRow({ session, onDelete, compact = false }: SessionRowProps) {
+  const timestamp = formatSessionDate(session.completedAt);
   const { label, tone, Icon } = syncMeta[session.syncStatus];
 
   return (
@@ -28,7 +30,9 @@ export function SessionRow({ session, onDelete }: SessionRowProps) {
         </div>
 
         <div className="min-w-0">
-          <p className="text-sm font-medium text-ink">{formatSessionDate(session.completedAt)}</p>
+          <p className="text-sm font-medium text-ink">
+            {compact ? timestamp.replace(/ IST$/, '').replace(/, 0(\d:)/, ', $1') : timestamp}
+          </p>
           <div className="mt-0.5 flex items-center gap-2 flex-wrap text-xs text-ink-muted tabular-nums">
             <span className="inline-flex items-center gap-1">
               <Timer className="h-3.5 w-3.5" />
@@ -40,10 +44,12 @@ export function SessionRow({ session, onDelete }: SessionRowProps) {
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
-        <Badge tone={tone}>
-          <Icon className="h-3 w-3" />
-          <span className="sr-only sm:not-sr-only">{label}</span>
-        </Badge>
+        {(!compact || session.syncStatus !== 'synced') && (
+          <Badge tone={tone}>
+            <Icon className="h-3 w-3" />
+            <span className="sr-only sm:not-sr-only">{label}</span>
+          </Badge>
+        )}
         {onDelete ? (
           <button
             type="button"

@@ -1,6 +1,5 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { StatNumber } from '../ui/StatNumber';
-import { StreakFlame } from './Streak';
 import { Check, Target, Zap } from 'lucide-react';
 import type { Progress } from '../../lib/playerProgress';
 import { Card } from '../ui/Card';
@@ -31,11 +30,7 @@ export function Bar({
     </div>
   );
 }
-export function PlayerPanel({ stats: s, expand }: Props & { expand: () => void }) {
-  const milestones = s.badges
-    .filter((b) => b.metric === 'streak')
-    .sort((a, b) => a.target - b.target);
-  const next = milestones.find((m) => !m.done);
+export function PlayerPanel({ stats: s }: Props) {
   const earned = s.xp - s.levelStart;
   const required = s.nextLevelXp - s.levelStart;
   return (
@@ -48,17 +43,6 @@ export function PlayerPanel({ stats: s, expand }: Props & { expand: () => void }
         {s.nextLevelXp - s.xp} XP to level {s.level + 1}
       </div>
       <Bar value={earned} target={required} />
-      {next && (
-        <a
-          className="flex items-center gap-2 text-xs text-ink-secondary py-2"
-          href="#achievements"
-          onClick={expand}
-        >
-          <StreakFlame className="size-5" />
-          {next.name} · {next.target - s.currentStreak} more{' '}
-          {next.target - s.currentStreak === 1 ? 'day' : 'days'}
-        </a>
-      )}
     </div>
   );
 }

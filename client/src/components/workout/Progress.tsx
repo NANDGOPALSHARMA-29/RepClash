@@ -1,3 +1,4 @@
+import { Card } from '../ui/Card';
 import { StatNumber } from '../ui/StatNumber';
 import { useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
@@ -13,28 +14,28 @@ export function Metrics({ data }: { data: Data }) {
   const duration = timed.reduce((a, s) => a + s.duration, 0);
   const reps = timed.reduce((a, s) => a + s.reps, 0);
   return (
-    <section aria-label="Workout statistics">
-      <dl className="grid grid-cols-3 divide-x divide-line text-center">
-        {[
-          [stats.lifetimeReps, 'Lifetime reps'],
-          [stats.best, 'Best set'],
-          [stats.longest + 'd', 'Longest streak'],
-        ].map(([value, label]) => (
-          <div key={label} className="flex flex-col-reverse justify-end gap-1">
-            <dt className="text-xs text-ink-secondary">{label}</dt>
-            <dd className="font-display text-4xl font-extrabold break-all">
+    <Card padding="none">
+      <dl aria-label="Workout statistics" className="grid grid-cols-2 text-center">
+        {(
+          [
+            [stats.lifetimeReps, 'Lifetime reps'],
+            [stats.best, 'Best set'],
+            [stats.longest + 'd', 'Longest streak'],
+            [duration ? formatRpm(reps, duration) : '—', 'Avg reps/min'],
+          ] as const
+        ).map(([value, label]) => (
+          <div
+            key={label}
+            className="flex flex-col-reverse justify-end gap-1 py-4 border-line odd:border-r [&:nth-child(-n+2)]:border-b"
+          >
+            <dt className="text-[13px] text-[#AEB6AB]">{label}</dt>
+            <dd className="font-display text-[32px] leading-none font-extrabold tabular-nums break-all">
               {typeof value === 'number' ? <StatNumber value={value} /> : value}
             </dd>
           </div>
         ))}
       </dl>
-      {!!duration && (
-        <p className="text-center mt-4 text-xs text-ink-secondary">
-          Average pace · {formatRpm(reps, duration)} reps/min across {timed.length} timed{' '}
-          {timed.length === 1 ? 'set' : 'sets'}
-        </p>
-      )}
-    </section>
+    </Card>
   );
 }
 // Only compare complete, synced snapshots for the same signed-in player.

@@ -98,8 +98,10 @@ export function PlayerAvatar({
     </div>
   );
 }
-export function PlayerTitle({ stats }: { stats: Look }) {
+export function PlayerTitle({ stats, inline = false }: { stats: Look; inline?: boolean }) {
   const title = worn(stats, 'title');
+  if (inline)
+    return title ? <span className="capitalize text-ink-secondary"> · {title.title}</span> : null;
   return title ? (
     <div className="text-[11px] font-bold uppercase tracking-widest" style={{ color: title.color }}>
       {title.title}

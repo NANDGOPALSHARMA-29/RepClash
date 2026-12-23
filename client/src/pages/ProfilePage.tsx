@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { SessionRow } from '../components/workout/SessionRow';
 import { WeeklyActivityChart } from '../components/workout/WeeklyActivityChart';
 import {
@@ -12,7 +12,16 @@ import { PlayerProfile } from './Players';
 import { Link, useLocation, useOutletContext, useNavigate } from 'react-router-dom';
 import { Metrics, LoadStatus, EmptyWorkouts } from '../components/workout/Progress';
 import { useWorkouts } from '../hooks/useWorkouts';
-import { Settings, HardDrive, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
+import {
+  Search,
+  Pencil,
+  X,
+  Settings,
+  HardDrive,
+  LogOut,
+  RefreshCw,
+  ShieldCheck,
+} from 'lucide-react';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -25,55 +34,113 @@ export function ProfilePage() {
   const { stats, sessions } = data;
   const { hash } = useLocation();
   const [expanded, setExpanded] = useState(hash === '#achievements');
+  const sheet = useRef<HTMLDialogElement>(null);
+  const recent = sessions.filter((s) => s.reps > 0).slice(0, 3);
   const upcoming = stats.badges
     .filter((b) => !b.owned && b.metric !== 'league')
     .map((b) => ({ ...b, progress: b.metric === 'streak' ? stats.currentStreak : b.value }))
     .sort((a, b) => b.progress / b.target - a.progress / a.target)
+    .filter(
+      (badge, index, all) =>
+        !['century', 'century-club'].includes(badge.key) ||
+        index === all.findIndex((item) => ['century', 'century-club'].includes(item.key)),
+    )
     .slice(0, 3);
   return (
-    <div className="space-y-6">
-      <header className="flex justify-between items-center">
-        <h1 className="sport text-4xl">You</h1>
-        <Link aria-label="Settings" className="rounded-xl border border-line p-3" to="/settings">
+    <div className="space-y-4 pb-8 max-w-4xl mx-auto">
+      <header className="flex items-center gap-1">
+        <h1 className="sport text-4xl flex-1">You</h1>
+        <Link
+          aria-label="Find players"
+          className="grid size-11 place-items-center rounded-xl hover:bg-surface-raised"
+          to="/players"
+        >
+          <Search size={20} />
+        </Link>
+        <Link
+          aria-label="Settings"
+          className="grid size-11 place-items-center rounded-xl hover:bg-surface-raised"
+          to="/settings"
+        >
           <Settings size={20} />
         </Link>
       </header>
-      <Card className="space-y-4">
+      <Card padding="sm" className="space-y-4">
         <div className="flex items-center gap-4">
-          <PlayerAvatar stats={stats} name={user?.name} />
+          <div className="relative size-16 shrink-0 [&_.rep-frame]:size-16! [&_.rep-medal]:left-[-6%]! [&_.rep-medal]:right-auto!">
+            <PlayerAvatar stats={stats} name={user?.name} />
+            <button
+              type="button"
+              aria-label="Edit profile appearance"
+              aria-haspopup="dialog"
+              className="absolute inset-0 rounded-full"
+              onClick={() => sheet.current?.showModal()}
+            >
+              <span className="absolute -bottom-1 -right-1 grid size-6 place-items-center rounded-full bg-lime text-on-lime border-2 border-surface">
+                <Pencil size={12} strokeWidth={2.5} />
+              </span>
+            </button>
+          </div>
           <div className="min-w-0 flex-1">
-            <PlayerTitle stats={stats} />
-            <h2 className="text-xl font-bold break-words">{user?.name}</h2>
-            <span className="text-lime text-sm font-bold">Level {stats.level}</span>
+            <h2 className="text-lg font-bold wrap-anywhere">{user?.name}</h2>
+            <div className="text-[13px] font-semibold text-lime">
+              Level {stats.level}
+              <PlayerTitle stats={stats} inline />
+            </div>
+            {user?.publicId && <PlayerProfile key={user.publicId} id={user.publicId} own />}
           </div>
         </div>
-        <PlayerPanel stats={stats} expand={() => setExpanded(true)} />
-        {user?.publicId && <PlayerProfile key={user.publicId} id={user.publicId} own />}
-        <div className="grid grid-cols-2 gap-2">
-          <Link className="action secondary small" to="/campaign" state={{ rewards: true }}>
+        <PlayerPanel stats={stats} />
+      </Card>
+      <dialog
+        ref={sheet}
+        aria-label="Profile appearance"
+        className="mx-auto mt-auto mb-0 w-full max-w-md bg-surface text-ink border border-line rounded-b-none! backdrop:bg-black/70"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) sheet.current?.close();
+        }}
+      >
+        <div className="p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="section-title">Profile appearance</h2>
+            <button
+              className="grid size-11 place-items-center"
+              aria-label="Close"
+              onClick={() => sheet.current?.close()}
+            >
+              <X size={20} />
+            </button>
+          </div>
+          <Link
+            className="action secondary w-full"
+            to="/campaign"
+            state={{ rewards: true }}
+            onClick={() => sheet.current?.close()}
+          >
             Change avatar
           </Link>
           <a
-            className="action secondary small"
+            className="action secondary w-full"
             href="#achievements"
-            onClick={() => setExpanded(true)}
+            onClick={() => {
+              sheet.current?.close();
+              setExpanded(true);
+            }}
           >
             Edit look
           </a>
         </div>
-      </Card>
+      </dialog>
       <LoadStatus data={data} />
       {!data.loading && (
         <>
           <Metrics data={data} />
-          <div className="grid gap-6 xl:grid-cols-2">
-            <Card className="space-y-4">
+          <div className="grid gap-4 xl:grid-cols-2">
+            <Card padding="sm" className="space-y-2 min-w-0">
               <h2 className="section-title">Last 7 days</h2>
-              <WeeklyActivityChart data={stats.weeklyActivity} />
+              <WeeklyActivityChart data={stats.weeklyActivity} compact />
               <p className="text-sm text-ink-secondary">
-                {stats.weeklyActivity.reduce((n, d) => n + d.reps, 0)} reps in 7 days ·{' '}
-                {stats.lifetimeSessions} lifetime{' '}
-                {stats.lifetimeSessions === 1 ? 'session' : 'sessions'}
+                {stats.weeklyActivity.reduce((n, d) => n + d.reps, 0)} reps in 7 days
               </p>
             </Card>
             <Card padding="none">
@@ -83,42 +150,45 @@ export function ProfilePage() {
                   All history →
                 </Link>
               </div>
-              {sessions.length ? (
-                sessions.slice(0, 3).map((s) => <SessionRow key={s.clientSessionId} session={s} />)
+              {recent.length ? (
+                recent.map((s) => <SessionRow key={s.clientSessionId} session={s} compact />)
               ) : (
                 <EmptyWorkouts />
               )}
             </Card>
           </div>
           {!!upcoming.length && (
-            <section>
-              <h2 className="section-title mb-3">Within reach</h2>
-              <div className="grid gap-3 md:grid-cols-3">
+            <Card padding="sm">
+              <h2 className="section-title mb-1">Within reach</h2>
+              <div className="divide-y divide-line">
                 {upcoming.map((b) => (
-                  <Card key={b.key} padding="sm">
-                    <div className="flex items-center gap-3 mb-3">
-                      <Emblem item={b} />
-                      <div className="flex-1">
-                        <strong>{b.name}</strong>
-                        <p className="text-xs text-ink-secondary">{b.goal}</p>
+                  <div
+                    key={b.key}
+                    className="flex items-center gap-3 py-3 last:pb-0 [&_.rep-medal]:size-10! [&_.rep-medal]:m-0! [&_.rep-medal]:shrink-0"
+                  >
+                    <Emblem item={b} />
+                    <div className="flex-1 min-w-0 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <strong className="text-sm">{b.name}</strong>
+                        <span className="text-xs text-ink-secondary whitespace-nowrap">
+                          {b.progress} / {b.target}
+                        </span>
                       </div>
+                      <Bar value={b.progress} target={b.target} />
                     </div>
-                    <Bar value={b.progress} target={b.target} />
-                    <p className="mt-2 text-xs text-ink-secondary">
-                      {b.done ? 'Sync to unlock' : b.progress + ' / ' + b.target}
-                    </p>
-                  </Card>
+                  </div>
                 ))}
               </div>
-            </section>
+            </Card>
           )}
-          <details open={expanded} onToggle={(e) => setExpanded(e.currentTarget.open)}>
-            <summary className="cursor-pointer text-lime font-semibold py-4">
-              {expanded ? 'Hide collection' : 'View all achievements'} ·{' '}
-              {stats.achievements.owned.length} earned
-            </summary>
-            {expanded && <BadgeCollection stats={stats} equip={data.equip} />}
-          </details>
+          <button
+            className="action secondary w-full"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? 'Hide achievements' : 'View all achievements'}
+          </button>
+          {expanded && <BadgeCollection stats={stats} equip={data.equip} />}
         </>
       )}
     </div>

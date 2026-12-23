@@ -12,9 +12,10 @@ import type { DailyActivity } from '../../types/workout';
 
 interface WeeklyActivityChartProps {
   data: DailyActivity[];
+  compact?: boolean;
 }
 
-export function WeeklyActivityChart({ data }: WeeklyActivityChartProps) {
+export function WeeklyActivityChart({ data, compact = false }: WeeklyActivityChartProps) {
   const reduced = useReducedMotion();
   const week = data.map((day, index) => ({
     ...day,
@@ -25,7 +26,7 @@ export function WeeklyActivityChart({ data }: WeeklyActivityChartProps) {
       <figcaption className="sr-only">
         {data.map((d) => d.label + ': ' + d.reps + ' push-ups').join(', ')}
       </figcaption>
-      <div className="h-44 min-w-0">
+      <div className={compact ? 'h-[140px] min-w-0' : 'h-44 min-w-0'}>
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <BarChart
             data={week}
