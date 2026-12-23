@@ -1,4 +1,5 @@
 import { Component, Suspense, type ReactNode } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Cloud, CloudOff } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -28,6 +29,8 @@ class PageBoundary extends Component<{ children: ReactNode }> {
 
 export function AppLayout() {
   const { pathname } = useLocation();
+  const reduced = useReducedMotion();
+  const training = pathname.startsWith('/workout');
   const { user } = useAuth();
   const arena = ARENA.some((item) => item.to === pathname);
   const section = arena
@@ -52,7 +55,11 @@ export function AppLayout() {
     </Link>
   );
   return (
-    <div className={'min-h-svh lg:pl-60' + (pathname.startsWith('/workout') ? ' training' : '')}>
+    <div
+      className={
+        'app-shell min-h-svh lg:pl-60' + (pathname.startsWith('/workout') ? ' training' : '')
+      }
+    >
       <header className="lg:hidden flex justify-between items-center h-16 px-4 border-b border-line">
         <Link to="/">
           <BrandMark />
@@ -77,10 +84,17 @@ export function AppLayout() {
               aria-current={section === to ? 'page' : undefined}
               className={'primary-tab' + (accent ? ' train-tab' : '')}
             >
-              <span>
+              <motion.span whileTap={reduced || training ? undefined : { scale: 0.9 }}>
                 <Item size={21} strokeWidth={2.1} />
-              </span>
+              </motion.span>
               {label}
+              {section === to && !training && !reduced && (
+                <motion.i
+                  className="tab-mark"
+                  layoutId="primary-mark"
+                  transition={{ duration: 0.17 }}
+                />
+              )}
             </Link>
           ))}
         </nav>
@@ -116,6 +130,13 @@ export function AppLayout() {
           >
             {ARENA.map(({ to, label }) => (
               <NavLink key={to} to={to}>
+                {pathname === to && !reduced && (
+                  <motion.span
+                    className="arena-indicator"
+                    layoutId="arena-tab"
+                    transition={{ duration: 0.17 }}
+                  />
+                )}
                 {label}
               </NavLink>
             ))}
@@ -131,7 +152,18 @@ export function AppLayout() {
               </div>
             }
           >
-            <Outlet context={sync} />
+            {training ? (
+              <Outlet context={sync} />
+            ) : (
+              <motion.div
+                className="page-content"
+                initial={reduced ? false : { opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.16, ease: 'easeOut' }}
+              >
+                <Outlet context={sync} />
+              </motion.div>
+            )}
           </Suspense>
         </PageBoundary>
       </main>

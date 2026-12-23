@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { ArrowRight, ChevronRight, Dumbbell, Flame, Ghost, Map, Trophy } from 'lucide-react';
 import { PlayerAvatar, PlayerTitle } from '../components/workout/Collection';
-import { MissionList } from '../components/workout/Player';
+import { StatNumber } from '../components/ui/StatNumber';
+import { Bar, MissionList } from '../components/workout/Player';
 import { LoadStatus } from '../components/workout/Progress';
 import { Card } from '../components/ui/Card';
 import { AvatarFace } from '../components/ui/AvatarFace';
@@ -92,23 +93,21 @@ export function DashboardPage() {
             />
             <p className="eyeline text-lime">{target ? "Today's goal" : "Today's push-ups"}</p>
             <div className="my-4 flex items-baseline gap-2 font-display font-extrabold leading-none">
-              <span className="text-[4rem]">{loading ? '–' : stats.todayReps}</span>
+              <span className="text-[4rem]">
+                {loading ? '–' : <StatNumber value={stats.todayReps} />}
+              </span>
               <span className="text-2xl text-ink-secondary">
                 {target ? '/ ' + target : ''} REPS
               </span>
             </div>
             {!!target && (
               <div
-                className="goal-track h-2 mb-4 bg-line"
                 role="progressbar"
                 aria-label="Daily reps"
                 aria-valuenow={Math.min(target, stats.todayReps)}
                 aria-valuemax={target}
               >
-                <div
-                  className="fill-progress h-full bg-lime transition-[width] duration-500"
-                  style={{ width: percent + '%' }}
-                />
+                <Bar segmented value={stats.todayReps} target={target} />
               </div>
             )}
             <Link to="/workout" className="action w-full">

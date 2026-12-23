@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 import {
   Bell,
+  SmilePlus,
+  X,
   Flame,
   Search,
   Award,
@@ -116,7 +120,28 @@ function usePages<T extends { id: string }>(url: string) {
   return { ...page, loading, error, controls, load, replaceItem };
 }
 
-function Comments({ post, update }: { post: string; update: (stats: Stats) => void }) {
+function Comments({
+  post,
+  update,
+  close,
+}: {
+  post: string;
+  update: (stats: Stats) => void;
+  close: () => void;
+}) {
+  const sheet = useRef<HTMLDialogElement>(null);
+  const reduced = useReducedMotion();
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = sheet.current!;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    node.showModal();
+    return () => {
+      node.close();
+      document.body.style.overflow = previous;
+    };
+  }, []);
   const url = '/activity/' + post + '/comments';
   const thread = usePages<Reply>(url);
   const [text, setText] = useState('');
@@ -132,7 +157,9 @@ function Comments({ post, update }: { post: string; update: (stats: Stats) => vo
         : await api.post<Stats>(url, { text });
       update(data);
       if (!id) setText('');
+      toast.success(id ? 'Comment removed' : 'Comment posted');
       await thread.load();
+      if (!id) list.current?.scrollTo({ top: 0, behavior: 'instant' });
     } catch (err) {
       setError(getApiErrorMessage(err));
     } finally {
@@ -140,62 +167,227 @@ function Comments({ post, update }: { post: string; update: (stats: Stats) => vo
     }
   }
   return (
-    <section aria-label="Comments" className="space-y-3 border-t border-line pt-4 text-sm">
-      <form
-        className="flex items-center gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void save();
-        }}
-      >
-        <input
-          aria-label="Comment"
-          placeholder="Cheer them on…"
-          maxLength={280}
-          disabled={busy}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          className="min-w-0 flex-1 rounded-xl border border-line bg-black/20 px-3 py-3 text-base focus:border-lime"
-        />
-        <button className="action" aria-label="Post comment" disabled={busy || !text.trim()}>
-          <Send size={17} />
-        </button>
-      </form>
-      <p className="text-xs text-ink-secondary">Visible to the player and their followers.</p>
-      {error && (
-        <p role="alert" className="text-status-danger">
-          {error}
-        </p>
-      )}
-      {thread.items.map((c) => (
-        <div key={c.id} className="flex items-start gap-2">
-          <div className="min-w-0 flex-1 wrap-anywhere">
-            {c.player ? (
-              <Link className="font-bold hover:text-lime" to={'/players/' + c.player.id}>
-                {c.player.name}
-              </Link>
-            ) : (
-              'Former player'
-            )}
-            <time className="ml-2 text-xs text-ink-secondary" dateTime={c.at}>
-              {stamp.format(new Date(c.at))}
-            </time>
-            <p className="whitespace-pre-wrap">{c.text}</p>
-          </div>
-          {c.canDelete && (
-            <button
-              aria-label="Delete comment"
+    <motion.dialog
+      ref={sheet}
+      className="comment-sheet"
+      aria-label="Comments"
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+      onClick={(e) => {
+        if (e.currentTarget === e.target) close();
+      }}
+      initial={reduced ? false : { y: '100%' }}
+      animate={{ y: 0 }}
+      exit={reduced ? undefined : { y: '100%' }}
+      transition={{ duration: 0.23, ease: [0.2, 0.8, 0.2, 1] }}
+    >
+      <div className="sheet-content">
+        <div className="flex items-center justify-between px-4 py-2 border-b border-line">
+          <h2 className="section-title">Comments</h2>
+          <button
+            type="button"
+            aria-label="Close comments"
+            className="grid size-11 place-items-center"
+            onClick={close}
+          >
+            <X size={19} />
+          </button>
+        </div>
+        <div className="order-last border-t border-line p-4 space-y-2">
+          <form
+            className="flex items-center gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void save();
+            }}
+          >
+            <input
+              aria-label="Comment"
+              placeholder="Cheer them on…"
+              maxLength={280}
               disabled={busy}
-              className="p-3 text-ink-muted hover:text-status-danger"
-              onClick={() => save(c.id)}
-            >
-              <Trash2 size={16} />
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              className="min-w-0 flex-1 rounded-xl border border-line bg-black/20 px-3 py-3 text-base focus:border-lime"
+            />
+            <button className="action" aria-label="Post comment" disabled={busy || !text.trim()}>
+              <Send size={17} />
             </button>
+          </form>
+          <p className="text-xs text-ink-secondary">Visible to the player and their followers.</p>
+          {error && (
+            <p role="alert" className="text-status-danger">
+              {error}
+            </p>
           )}
         </div>
-      ))}
-      {thread.controls}
-    </section>
+        <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-3 space-y-4" ref={list}>
+          {!thread.loading && !thread.error && !thread.items.length && (
+            <p className="text-ink-secondary text-center py-8">Be the first to cheer them on.</p>
+          )}
+          {thread.items.map((c) => (
+            <div key={c.id} className="flex items-start gap-2">
+              <span className="grid place-items-center size-9 shrink-0 bg-surface-raised text-lime rounded-full font-semibold">
+                <AvatarFace name={c.player?.name} portrait={c.player?.portrait} />
+              </span>
+              <div className="min-w-0 flex-1 wrap-anywhere">
+                {c.player ? (
+                  <Link className="font-bold hover:text-lime" to={'/players/' + c.player.id}>
+                    {c.player.name}
+                  </Link>
+                ) : (
+                  'Former player'
+                )}
+                <time className="ml-2 text-xs text-ink-secondary" dateTime={c.at}>
+                  {stamp.format(new Date(c.at))}
+                </time>
+                <p className="whitespace-pre-wrap">{c.text}</p>
+              </div>
+              {c.canDelete && (
+                <button
+                  aria-label="Delete comment"
+                  disabled={busy}
+                  className="p-3 text-ink-muted hover:text-status-danger"
+                  onClick={() => save(c.id)}
+                >
+                  <Trash2 size={16} />
+                </button>
+              )}
+            </div>
+          ))}
+          {thread.controls}
+        </div>
+      </div>
+    </motion.dialog>
+  );
+}
+
+function ReactionControl({ post, update }: { post: Post; update: (value: Stats) => void }) {
+  const { stats } = post;
+  const [picker, show] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const parent = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const reduced = useReducedMotion();
+  const selected = stats.mine ?? (stats.gaveKudos ? 'kudos' : null);
+  const total = stats.kudos + Object.values(stats.counts).reduce((a, b) => a + b, 0);
+
+  useEffect(() => {
+    if (!picker) return;
+    const dismiss = (e: PointerEvent) => {
+      if (!parent.current?.contains(e.target as Node)) show(false);
+    };
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, [picker]);
+
+  async function choose(choice: Reaction | 'kudos') {
+    if (busy) return;
+    if (picker) trigger.current?.focus();
+    show(false);
+    const next = selected === choice ? null : choice;
+    setBusy(true);
+    try {
+      const { data } = await api.put<Stats>('/activity/' + post.id, {
+        kudos: next === 'kudos',
+        reaction: next === 'kudos' ? null : next,
+      });
+      update(data);
+    } catch (e) {
+      toast.error(getApiErrorMessage(e, 'Could not save your reaction.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div
+      className="relative flex items-center"
+      ref={parent}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          show(false);
+          trigger.current?.focus();
+        }
+      }}
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) show(false);
+      }}
+    >
+      <motion.button
+        type="button"
+        aria-busy={busy}
+        disabled={busy}
+        whileTap={reduced ? undefined : { scale: 0.94 }}
+        aria-pressed={!!selected}
+        aria-label={'Kudos, ' + total + ' reactions' + (selected ? ', selected ' + selected : '')}
+        className="reaction-main flex items-center gap-1.5 min-h-11 font-semibold aria-pressed:text-lime"
+        onClick={() => choose('kudos')}
+      >
+        <motion.span
+          aria-hidden
+          key={selected ?? 'none'}
+          initial={reduced ? false : { scale: 0.85 }}
+          animate={{ scale: 1 }}
+          transition={{ type: 'spring', stiffness: 420, damping: 13 }}
+        >
+          {stats.mine ? (
+            reactions[stats.mine]
+          ) : (
+            <Heart size={18} fill={stats.gaveKudos ? 'currentColor' : 'none'} />
+          )}
+        </motion.span>
+        <span className="capitalize">{selected ?? 'Kudos'}</span>
+        <span className="tabular-nums" aria-live="polite">
+          {total}
+        </span>
+      </motion.button>
+      <button
+        ref={trigger}
+        disabled={busy}
+        aria-label="Choose reaction"
+        aria-expanded={picker}
+        className="grid min-h-11 w-10 place-items-center text-ink-secondary hover:text-lime"
+        onClick={() => show(!picker)}
+      >
+        <SmilePlus size={17} />
+      </button>
+      <AnimatePresence>
+        {picker && (
+          <motion.div
+            role="group"
+            aria-label="Reactions"
+            className="reaction-menu"
+            initial={reduced ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduced ? undefined : { opacity: 0, y: 6 }}
+            transition={{ duration: 0.14 }}
+          >
+            {(['kudos', 'fire', 'strong', 'champion', 'respect'] as const).map((choice) => (
+              <motion.button
+                type="button"
+                key={choice}
+                aria-label={choice}
+                title={choice}
+                aria-pressed={selected === choice}
+                disabled={busy}
+                onClick={() => choose(choice)}
+                whileHover={reduced ? undefined : { y: -3 }}
+                whileTap={reduced ? undefined : { scale: 0.92 }}
+              >
+                {choice === 'kudos' ? (
+                  <Heart size={20} className="text-lime" fill="currentColor" />
+                ) : (
+                  reactions[choice]
+                )}
+              </motion.button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
 
@@ -205,129 +397,84 @@ function ActivityCard({ post, setStats }: { post: Post; setStats: (stats: Stats)
     ? ([Flame, 'Streak milestone', 'text-streak'] as const)
     : themes[post.kind];
   const reps = post.kind === 'best' ? Number(post.detail.match(/^([0-9]+) push-ups/)?.[1]) : 0;
-  const stats = post.stats;
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [burst, setBurst] = useState('');
-  const [error, setError] = useState('');
-  async function react(change: { reaction: Reaction | null } | { kudos: boolean }, emoji: string) {
-    if (busy) return;
-    setBusy(true);
-    setBurst('');
-    setError('');
-    try {
-      const { data } = await api.put<Stats>('/activity/' + post.id, change);
-      setStats(data);
-      setBurst(emoji);
-    } catch (err) {
-      setError(getApiErrorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  }
+  const reduced = useReducedMotion();
   return (
-    <Card id={'post-' + post.id} padding="sm" className="space-y-4 scroll-mt-4">
-      <div className="flex items-center gap-3">
-        <span
-          className="grid size-10 shrink-0 place-items-center rounded-full bg-lime/10 font-bold text-lime"
-          aria-hidden
+    <motion.article
+      id={'post-' + post.id}
+      className="social-post"
+      initial={reduced ? false : { opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.2 }}
+    >
+      <header className="flex items-center gap-3">
+        <Link
+          className="flex min-w-0 flex-1 items-center gap-3 hover:text-lime"
+          to={'/players/' + post.player.id}
         >
-          <AvatarFace portrait={post.player.portrait} name={post.player.name} />
-        </span>
-        <div className="min-w-0">
-          <Link
-            className="block truncate font-bold hover:text-lime"
-            to={'/players/' + post.player.id}
+          <span
+            aria-hidden
+            className="grid size-11 shrink-0 place-items-center rounded-full border border-line-strong bg-surface-raised font-bold text-lime"
           >
-            {post.player.name}
-          </Link>
-          <time dateTime={post.at} className="text-xs text-ink-secondary">
-            {stamp.format(new Date(post.at))}
-          </time>
-        </div>
-      </div>
-      <div className={'flex items-center gap-4 py-1 ' + color}>
-        <div className="flex-1 min-w-0">
-          <div className="eyeline flex items-center gap-2">
-            <Icon size={16} />
-            {label}
-          </div>
-          {reps > 0 && (
-            <p className="font-display font-extrabold text-[3.5rem] leading-none mt-3">
-              {reps} <span className="text-xl">REPS</span>
-            </p>
-          )}
-          <h2 className="mt-2 font-bold text-lg text-ink wrap-anywhere">{post.title}</h2>
-          <p className="mt-1 text-sm text-ink-secondary">
-            {reps > 0 ? post.detail.replace(/^\d+ push-ups/, 'Single set') : post.detail}
-          </p>
-        </div>
-        {post.kind !== 'best' && (
-          <span className="grid place-items-center size-16 rounded-full border border-current/30 bg-current/5">
-            <Icon size={32} strokeWidth={1.7} />
+            <AvatarFace portrait={post.player.portrait} name={post.player.name} />
           </span>
-        )}
-      </div>
-      <div className="relative grid grid-cols-4 gap-1.5">
-        {(Object.keys(reactions) as Reaction[]).map((key) => {
-          const active = stats.mine === key;
-          return (
-            <button
-              key={key}
-              aria-pressed={active}
-              disabled={busy}
-              className="feed-choice flex min-h-14 flex-col items-center justify-center rounded-xl border border-line"
-              onClick={() => react({ reaction: active ? null : key }, active ? '' : reactions[key])}
+          <span className="min-w-0">
+            <strong className="block truncate">{post.player.name}</strong>
+            <time className="text-xs text-ink-secondary" dateTime={post.at}>
+              {stamp.format(new Date(post.at))}
+            </time>
+          </span>
+        </Link>
+        <Icon aria-label={label} size={21} className={color + ' shrink-0'} />
+      </header>
+      <div className="py-4">
+        <h2 className="text-base font-semibold leading-snug wrap-anywhere">{post.title}</h2>
+        {reps > 0 ? (
+          <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="font-display text-lime font-extrabold text-[2.75rem] leading-none">
+                {reps} <span className="text-lg">REPS</span>
+              </p>
+              <p className="text-sm text-ink-secondary mt-1">
+                {post.detail.replace(/^\d+ push-ups/, 'Single set')}
+              </p>
+            </div>
+            <Link
+              className="inline-flex min-h-11 items-center rounded-xl px-3 text-rival text-sm font-semibold bg-rival/10"
+              to={'/clash?target=' + reps}
             >
-              <span className="text-base">
-                <span aria-hidden>{reactions[key]}</span> {stats.counts[key] ?? 0}
-              </span>
-              <span className="text-[11px] capitalize">{key}</span>
-            </button>
-          );
-        })}
-        {burst && (
-          <span aria-hidden className="feed-burst" onAnimationEnd={() => setBurst('')}>
-            {burst}
-          </span>
+              Beat it · {reps + 1} reps
+            </Link>
+          </div>
+        ) : (
+          <p className="mt-1 text-sm text-ink-secondary wrap-anywhere">
+            <span className={color}>{label}</span> · {post.detail}
+          </p>
         )}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-1 border-t border-line pt-2 text-xs font-semibold">
+      <footer className="flex items-center justify-between gap-1 border-t border-line pt-1 text-sm">
+        <ReactionControl post={post} update={setStats} />
         <button
-          className="feed-choice flex min-h-11 items-center gap-2 rounded-xl px-2"
-          aria-pressed={stats.gaveKudos}
-          disabled={busy}
-          onClick={() => react({ kudos: !stats.gaveKudos }, stats.gaveKudos ? '' : '💚')}
+          className="inline-flex gap-1.5 items-center min-h-11 px-1 font-semibold hover:text-lime"
+          aria-haspopup="dialog"
+          aria-label={'Comments ' + post.stats.comments}
+          onClick={() => setOpen(true)}
         >
-          <Heart size={17} fill={stats.gaveKudos ? 'currentColor' : 'none'} /> Kudos {stats.kudos}
-        </button>
-        <button
-          className="flex min-h-11 items-center gap-2 px-2 hover:text-lime"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          <MessageCircle size={17} /> Comments {stats.comments}
+          <MessageCircle size={17} />
+          <span className="hidden sm:inline">Comments</span>
+          {post.stats.comments}
         </button>
         <ShareAction
           text={post.player.name + ' · ' + post.title + ' · ' + post.detail}
           path={'/players/' + post.player.id}
         />
-      </div>
-      {reps > 0 && (
-        <Link
-          className="flex items-center justify-center gap-2 text-rival font-semibold min-h-11 rounded-xl bg-rival/10"
-          to={'/clash?target=' + reps}
-        >
-          Beat it · {reps + 1} reps
-        </Link>
-      )}
-      {error && (
-        <p role="alert" className="text-status-danger">
-          {error}
-        </p>
-      )}
-      {open && <Comments post={post.id} update={setStats} />}
-    </Card>
+      </footer>
+      <AnimatePresence>
+        {open && (
+          <Comments key="comments" post={post.id} update={setStats} close={() => setOpen(false)} />
+        )}
+      </AnimatePresence>
+    </motion.article>
   );
 }
 
@@ -341,7 +488,7 @@ export default function ActivityPage() {
       (p.stats.comments || p.stats.kudos || Object.values(p.stats.counts).some(Boolean)),
   );
   return (
-    <div className="mx-auto max-w-xl space-y-4">
+    <div className="mx-auto max-w-xl space-y-5">
       <header className="flex items-center gap-1">
         <h1 className="sport text-4xl flex-1">Feed</h1>
         <Link className="p-3" to="/players" aria-label="Find players">
@@ -398,13 +545,15 @@ export default function ActivityPage() {
           </Link>
         </Card>
       )}
-      {feed.items.map((post) => (
-        <ActivityCard
-          key={post.id}
-          post={post}
-          setStats={(stats) => feed.replaceItem({ ...post, stats })}
-        />
-      ))}
+      <div className="space-y-4">
+        {feed.items.map((post) => (
+          <ActivityCard
+            key={post.id}
+            post={post}
+            setStats={(stats) => feed.replaceItem({ ...post, stats })}
+          />
+        ))}
+      </div>
       {feed.controls}
     </div>
   );

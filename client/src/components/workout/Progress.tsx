@@ -1,3 +1,7 @@
+import { StatNumber } from '../ui/StatNumber';
+import { useEffect } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 import { formatRpm } from '../../lib/format';
 import type { useWorkouts } from '../../hooks/useWorkouts';
@@ -19,7 +23,7 @@ export function Metrics({ data }: { data: Data }) {
           <div key={label} className="flex flex-col-reverse justify-end gap-1">
             <dt className="text-xs text-ink-secondary">{label}</dt>
             <dd className="font-display text-4xl font-extrabold break-all">
-              {value.toLocaleString()}
+              {typeof value === 'number' ? <StatNumber value={value} /> : value}
             </dd>
           </div>
         ))}
@@ -33,7 +37,53 @@ export function Metrics({ data }: { data: Data }) {
     </section>
   );
 }
+// Only compare complete, synced snapshots for the same signed-in player.
+// Reopening a screen or changing equipment never awards another celebration.
+let previous: { user: string; best: number; level: number; badges: Set<string> } | undefined;
+function useMilestones(data: Data) {
+  const { user } = useAuth();
+  useEffect(() => {
+    if (!user || data.loading || data.error || data.sessions.some((s) => s.syncStatus !== 'synced'))
+      return;
+    const { best, level, achievements } = data.stats;
+    const before = previous;
+    previous = { user: user.id, best, level, badges: new Set(achievements.owned) };
+    if (!before || before.user !== user.id) return;
+    const earned = achievements.owned.find((key) => !before.badges.has(key));
+    const message =
+      level > before.level
+        ? 'Level ' + level + ' reached!'
+        : best > before.best
+          ? 'New personal record · ' + best + ' reps'
+          : earned
+            ? 'Achievement unlocked · ' +
+              (achievements.items.find((b) => b.key === earned)?.name ?? earned)
+            : null;
+    if (!message) return;
+    toast.success(message);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const path = window.location.pathname;
+    void import('canvas-confetti')
+      .then(({ default: confetti }) => {
+        if (location.pathname !== path || document.hidden) return;
+        void confetti({
+          particleCount: 35,
+          spread: 62,
+          origin: { y: 0.55 },
+          ticks: 85,
+          startVelocity: 26,
+          disableForReducedMotion: true,
+          colors: ['#C6FF3D', '#FFC247', '#F4F6F1'],
+        });
+      })
+      .catch(() => {
+        /* A missed optional effect must not interrupt the UI. */
+      });
+  }, [data, user]);
+}
+
 export function LoadStatus({ data }: { data: Data }) {
+  useMilestones(data);
   if (data.loading)
     return (
       <div role="status" className="grid grid-cols-2 gap-4 animate-pulse">

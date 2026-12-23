@@ -1,33 +1,98 @@
-.feed-choice {
-  transition: background-color 160ms, color 160ms, border-color 160ms;
+.social-post {
+  position: relative;
+  padding: 16px 16px 8px;
+  border-radius: 16px;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  scroll-margin-top: 16px;
 }
-.feed-choice:hover, .feed-choice[aria-pressed="true"] {
-  background: rgb(200 255 0 / 9%);
-  color: var(--color-lime);
-  border-color: currentColor;
+.social-post:focus-within {
+  z-index: 2;
 }
-.feed-burst { display: none; }
-@media (prefers-reduced-motion: no-preference) {
-  .feed-burst {
-    display: block;
-    position: absolute;
-    left: 50%;
-    top: 0;
-    pointer-events: none;
-    font-size: 2rem;
-    animation: feed-cheer 850ms ease-out forwards;
+.social-post footer > button:last-child {
+  color: var(--color-ink-secondary);
+  font-size: 0.8125rem;
+}
+.reaction-menu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: -6px;
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  z-index: 4;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 18px;
+  background: var(--color-surface-raised);
+  box-shadow: 0 10px 30px #0005;
+}
+.reaction-menu button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  font-size: 1.25rem;
+}
+.reaction-menu button:hover,
+.reaction-menu button[aria-pressed='true'] {
+  background: var(--color-lime-dim);
+}
+.comment-sheet {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border: 1px solid var(--color-line-strong);
+  margin: auto auto 0;
+  width: min(100%, 36rem);
+  max-width: 100%;
+  max-height: 90dvh;
+}
+.comment-sheet[open] {
+  animation: none;
+}
+.comment-sheet::backdrop {
+  background: #030705ad;
+}
+.sheet-content {
+  display: flex;
+  flex-direction: column;
+  height: min(74dvh, 38rem);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.sheet-content form .action {
+  min-width: 48px;
+}
+.sheet-content input {
+  background: var(--color-surface-raised);
+}
+@media (width < 40rem) {
+  :root:not(:has(.training)) dialog.comment-sheet[open] {
+    border-radius: 20px 20px 0 0;
   }
-  .feed-burst::before, .feed-burst::after {
-    position: absolute;
-    color: var(--color-lime);
-    content: '✦';
-    left: -1.2em;
-    top: -.45em;
+}
+@media (width >= 40rem) {
+  .social-post {
+    padding: 24px 24px 12px;
   }
-  .feed-burst::after { left: 1.7em; top: .5em; color: var(--color-gold); }
-  @keyframes feed-cheer {
-    from { transform: translate(-50%, 0) scale(.5); opacity: 0; }
-    30% { transform: translate(-50%, -38px) scale(1.2); opacity: 1; }
-    to { transform: translate(-50%, -110px) rotate(12deg); opacity: 0; }
+  .comment-sheet {
+    margin: auto;
+  }
+}
+
+.reaction-main[aria-busy='true'] {
+  opacity: 0.7;
+}
+.comment-sheet .sheet-content {
+  background: var(--color-surface);
+}
+@media (hover: hover) {
+  .social-post {
+    transition: border-color 0.16s;
+  }
+  .social-post:hover {
+    border-color: var(--color-line-strong);
+  }
+  .social-post footer button:hover {
+    color: var(--color-ink);
   }
 }

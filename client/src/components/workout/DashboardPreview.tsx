@@ -1,8 +1,12 @@
 import { Activity, Flame, Gauge, Timer } from 'lucide-react';
-import { WeeklyActivityChart } from './WeeklyActivityChart';
+import { lazy, Suspense } from 'react';
 import { useWorkouts } from '../../hooks/useWorkouts';
 import { formatDuration, formatRpm } from '../../lib/format';
 import { LoadStatus } from './Progress';
+
+const WeeklyActivityChart = lazy(async () => ({
+  default: (await import('./WeeklyActivityChart')).WeeklyActivityChart,
+}));
 
 export function DashboardPreview() {
   const data = useWorkouts();
@@ -43,7 +47,9 @@ export function DashboardPreview() {
         ))}
       </dl>
       <p className="text-sm font-semibold mb-2">Daily push-ups</p>
-      <WeeklyActivityChart data={stats.weeklyActivity} />
+      <Suspense fallback={<div className="h-44 bg-surface-raised motion-safe:animate-pulse" />}>
+        <WeeklyActivityChart data={stats.weeklyActivity} />
+      </Suspense>
     </figure>
   );
 }

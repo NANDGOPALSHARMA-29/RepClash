@@ -433,13 +433,72 @@ dialog[open] {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .fill-progress {
-    animation: fill-progress 0.35s ease-out;
-    transform-origin: left;
+  .app-shell:not(.training) .primary-tab {
+    transition:
+      color 0.15s,
+      background-color 0.15s;
   }
-  @keyframes fill-progress {
-    from {
-      transform: scaleX(0);
-    }
+}
+.app-shell:not(.training) {
+  --color-canvas: #0c100f;
+  --color-surface: #161d1a;
+  --color-surface-raised: #202925;
+  --color-line: #303b35;
+  --color-ink-secondary: #bbc6bb;
+  --color-ink-muted: #98a59a;
+  background:
+    radial-gradient(ellipse 85% 440px at 85% 0%, #22382975, transparent),
+    radial-gradient(ellipse 70% 520px at 0 60%, #182f232e, transparent),
+    linear-gradient(156deg, #101613 0%, #0c100f 58%, #0f1513 100%);
+}
+.app-shell:not(.training) > header {
+  background: #111914;
+}
+.app-shell:not(.training) > aside {
+  background: #131a17;
+}
+.app-shell:not(.training) .primary-tab {
+  position: relative;
+}
+.primary-tab .tab-mark {
+  position: absolute;
+  top: -4px;
+  height: 2px;
+  width: 22px;
+  border-radius: 4px;
+  background: var(--color-lime);
+  pointer-events: none;
+}
+@media (width>=64rem) {
+  .primary-tab .tab-mark {
+    left: 0;
+    top: 16px;
+    width: 3px;
+    height: 24px;
+  }
+}
+.arena-tabs a {
+  position: relative;
+  isolation: isolate;
+}
+.arena-indicator {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-lime-dim);
+  border-radius: inherit;
+}
+.arena-tabs a.active:has(.arena-indicator) {
+  background: transparent;
+}
+:root:not(:has(.training)) main > .page-content {
+  animation: none;
+}
+.page-content :is(.section-title, h1) {
+  text-wrap: balance;
+}
+@media (hover: hover) {
+  .page-content :is(a, button):not(:disabled):hover {
+    filter: brightness(1.08);
   }
 }

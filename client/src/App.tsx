@@ -1,26 +1,38 @@
-import { ClashPage } from './pages/PlayPages';
-import { lazy, useLayoutEffect } from 'react';
+import { lazy, Suspense, useLayoutEffect } from 'react';
 import { BrowserRouter, useLocation, Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
-import { AppLayout } from './components/layout/AppLayout';
 import { AuthLayout } from './components/layout/AuthLayout';
 import { AuthProvider } from './context/AuthContext';
-import { DashboardPage } from './pages/DashboardPage';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { SignupPage } from './pages/SignupPage';
 
 import { WorkoutSummaryPage } from './pages/WorkoutSummaryPage';
 
-const HistoryPage = lazy(async () => ({ default: (await import('./pages/HistoryPage')).HistoryPage }));
-const SettingsPage = lazy(async () => ({ default: (await import('./pages/ProfilePage')).SettingsPage }));
-const ProfilePage = lazy(async () => ({ default: (await import('./pages/ProfilePage')).ProfilePage }));
+const AppLayout = lazy(async () => ({
+  default: (await import('./components/layout/AppLayout')).AppLayout,
+}));
+const DashboardPage = lazy(async () => ({
+  default: (await import('./pages/DashboardPage')).DashboardPage,
+}));
+const ClashPage = lazy(async () => ({ default: (await import('./pages/PlayPages')).ClashPage }));
+const HistoryPage = lazy(async () => ({
+  default: (await import('./pages/HistoryPage')).HistoryPage,
+}));
+const SettingsPage = lazy(async () => ({
+  default: (await import('./pages/ProfilePage')).SettingsPage,
+}));
+const ProfilePage = lazy(async () => ({
+  default: (await import('./pages/ProfilePage')).ProfilePage,
+}));
 const LeaderboardPage = lazy(async () => ({
   default: (await import('./pages/LeaderboardPage')).LeaderboardPage,
 }));
 const ActivityPage = lazy(() => import('./pages/ActivityPage'));
 const PlayersPage = lazy(async () => ({ default: (await import('./pages/Players')).PlayersPage }));
-const PublicProfile = lazy(async () => ({ default: (await import('./pages/Players')).PublicProfile }));
+const PublicProfile = lazy(async () => ({
+  default: (await import('./pages/Players')).PublicProfile,
+}));
 const CampaignPage = lazy(async () => ({
   default: (await import('./pages/CampaignPage')).CampaignPage,
 }));
@@ -50,7 +62,19 @@ function App() {
           </Route>
 
           <Route element={<ProtectedRoute />}>
-            <Route element={<AppLayout />}>
+            <Route
+              element={
+                <Suspense
+                  fallback={
+                    <div role="status" className="p-6 text-ink-secondary">
+                      Loading REP-CLASH…
+                    </div>
+                  }
+                >
+                  <AppLayout />
+                </Suspense>
+              }
+            >
               <Route path="/clash" element={<ClashPage />} />
               <Route path="/campaign" element={<CampaignPage />} />
               <Route path="/missions" element={<Navigate to="/dashboard" replace />} />

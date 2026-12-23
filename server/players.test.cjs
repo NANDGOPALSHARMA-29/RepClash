@@ -134,6 +134,14 @@ test(
       const updated = await call(post, 'PUT', a, 200, { reaction: null });
       assert.equal(updated.kudos, 1);
       assert.deepEqual(updated.counts, {});
+      const fire = await call(post, 'PUT', a, 200, { kudos: false, reaction: 'fire' });
+      assert.equal(fire.kudos, 0);
+      assert.deepEqual(fire.counts, { fire: 1 });
+      await call(post, 'PUT', a, 400, { kudos: true, reaction: 'fire' });
+      const kudos = await call(post, 'PUT', a, 200, { kudos: true, reaction: null });
+      assert.deepEqual(kudos.counts, {});
+      assert.equal(kudos.kudos, 1);
+      assert.equal((await call(post, 'PUT', a, 200, { kudos: false, reaction: null })).kudos, 0);
       const thread = post + '/comments';
       await call(thread, 'POST', a, 400, { text: '   ' });
       await call(thread, 'POST', a, 201, { text: ' Nice! ' });

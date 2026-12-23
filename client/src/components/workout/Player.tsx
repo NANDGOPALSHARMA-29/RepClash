@@ -1,14 +1,32 @@
+import { motion, useReducedMotion } from 'motion/react';
+import { StatNumber } from '../ui/StatNumber';
 import { StreakFlame } from './Streak';
 import { Check, Target, Zap } from 'lucide-react';
 import type { Progress } from '../../lib/playerProgress';
 import { Card } from '../ui/Card';
 type Props = { stats: Progress };
-export function Bar({ value, target }: { value: number; target: number }) {
+export function Bar({
+  value,
+  target,
+  segmented = false,
+}: {
+  value: number;
+  target: number;
+  segmented?: boolean;
+}) {
+  const reduced = useReducedMotion();
+  const ratio = target > 0 ? Math.min(1, Math.max(0, value / target)) : 0;
   return (
-    <div className="h-1.5 rounded-full overflow-hidden bg-white/10">
-      <div
-        className="fill-progress h-full rounded-full bg-lime transition-[width] duration-500"
-        style={{ width: Math.min(100, (value * 100) / target) + '%' }}
+    <div
+      className={
+        segmented ? 'goal-track h-2 mb-4 bg-line' : 'h-1.5 rounded-full overflow-hidden bg-white/10'
+      }
+    >
+      <motion.div
+        className="h-full origin-left rounded-[inherit] bg-lime"
+        initial={reduced ? false : { scaleX: 0 }}
+        animate={{ scaleX: ratio }}
+        transition={{ duration: reduced ? 0 : 0.42, ease: 'easeOut' }}
       />
     </div>
   );
@@ -25,7 +43,7 @@ export function PlayerPanel({ stats: s, expand }: Props & { expand: () => void }
       <div className="flex justify-between gap-2 items-center text-xs text-ink-secondary">
         <strong className="flex gap-1 items-center text-lime">
           <Zap size={15} />
-          {s.xp.toLocaleString()} XP
+          <StatNumber value={s.xp} /> XP
         </strong>
         {s.nextLevelXp - s.xp} XP to level {s.level + 1}
       </div>

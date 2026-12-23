@@ -16,6 +16,10 @@ activityRouter.get('/', async (req, res) => {
 });
 
 const change = z.union([
+  // A single picker selection replaces both fields in one write.
+  // Older clients can still update either field independently.
+  z.object({ reaction: z.enum(reactions).nullable(), kudos: z.boolean() }).strict()
+    .refine(value => !value.kudos || value.reaction === null),
   z.object({ reaction: z.enum(reactions).nullable() }).strict(),
   z.object({ kudos: z.boolean() }).strict(),
 ]);

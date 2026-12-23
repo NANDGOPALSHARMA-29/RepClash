@@ -1,5 +1,5 @@
 import { Share2 } from 'lucide-react';
-import { useState } from 'react';
+import { toast } from 'sonner';
 
 export function ShareAction({
   label = 'Share',
@@ -10,19 +10,17 @@ export function ShareAction({
   text: string;
   path: string;
 }) {
-  const [message, setMessage] = useState('');
   async function send() {
     const url = new URL(path, window.location.origin).href;
-    setMessage('');
     try {
       if (navigator.share) await navigator.share({ title: 'REP-CLASH', text, url });
       else {
         await navigator.clipboard.writeText(text + ' ' + url);
-        setMessage('Copied');
+        toast.success('Link copied');
       }
     } catch (error) {
       if (!(error instanceof Error && error.name === 'AbortError'))
-        setMessage('Sharing unavailable');
+        toast.error('Sharing unavailable');
     }
   }
   return (
@@ -32,7 +30,7 @@ export function ShareAction({
       aria-label={label}
     >
       <Share2 size={16} />
-      <span aria-live="polite">{message || label}</span>
+      <span>{label}</span>
     </button>
   );
 }
