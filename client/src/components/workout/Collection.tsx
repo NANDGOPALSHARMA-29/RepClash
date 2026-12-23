@@ -1,3 +1,4 @@
+import { AvatarFace } from '../ui/AvatarFace';
 import { completedFirst } from '../../lib/achievements';
 import { useState, useRef, useEffect } from 'react';
 import {
@@ -60,6 +61,7 @@ export type DisplayBadge = Pick<
   'key' | 'name' | 'icon' | 'color' | 'title' | 'rarity' | 'frame'
 >;
 type Look = {
+  portrait?: string;
   badges: (DisplayBadge & { owned: boolean })[];
   achievements: { equipment: Equipment };
 };
@@ -89,7 +91,9 @@ export function PlayerAvatar({
     badge = worn(stats, 'badge');
   return (
     <div className={'rep-frame ' + (frame?.frame ?? '')} style={{ color: frame?.color }}>
-      <span className="uppercase font-bold text-xl">{name?.slice(0, 1)}</span>
+      <span className="uppercase font-bold text-xl">
+        <AvatarFace portrait={stats.portrait} name={name} />
+      </span>
       {showBadge && badge && <Emblem item={badge} />}
     </div>
   );

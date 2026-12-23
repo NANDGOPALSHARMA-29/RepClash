@@ -1,4 +1,4 @@
-import { Journey, CampaignChapter } from '../models/Campaign';
+import { portraitsFor } from '../services/portraits';
 import { dailyWorkouts, workoutTotals } from '../services/workoutStats';
 import { dateKey, dayStart, DAY, indiaDate } from '../utils/indiaTime';
 import { missionPlans } from '../services/missions';
@@ -127,7 +127,7 @@ export async function getWorkoutStats(req: Request, res: Response): Promise<void
     };
   });
 
-  const portrait = (await Journey.findOne({ userId }).select('portrait').lean())?.portrait;
+  const portrait = (await portraitsFor([userId])).get(String(userId));
   res.status(200).json({
     todayReps: todayEntry?.reps ?? 0,
     todaySessions: todayEntry?.sessions ?? 0,
@@ -135,7 +135,7 @@ export async function getWorkoutStats(req: Request, res: Response): Promise<void
     achievements: await getAchievements(userId, daily, todayKey, plans),
     ...workoutTotals(daily, now),
     weeklyActivity,
-    portrait: portrait ? (await CampaignChapter.findById(portrait).select('image').lean())?.image : undefined,
+    portrait,
     days: daily,
     ghost,
   });

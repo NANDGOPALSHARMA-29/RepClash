@@ -123,6 +123,7 @@ async function record(p: State) {
   if (r.pendingHistory) {
     const workout = await WorkoutSession.findOneAndUpdate(key, { $setOnInsert: {
       ...key, cameraCounted: true, reps: r.reps, duration: r.duration, campaignQuest: r.campaignQuest,
+      clearedLevel: r.finished && p.done > 0 && p.done % 5 === 0 ? p.done / 5 : undefined,
       startedAt: r.startedAt, completedAt: r.completedAt,
     } }, { upsert: true, returnDocument: 'after' }).orFail();
     workoutId = workout.id;
@@ -165,6 +166,7 @@ export async function complete(userId: string, input: Evidence) {
   const updated = await Journey.findOneAndUpdate({ _id: p.id, attempt: input.attempt, __v: p.__v }, {
     $set: {
       ...adjustment, credit: finished || calibration ? 0 : p.credit + reps,
+      ...(rewards.length ? { portrait: id / 25 } : {}),
       target: finished || calibration ? 0 : p.target,
       receipt: { pendingHistory: true, clientSessionId: key, finished, xp, reps, duration: input.duration,
         startedAt: new Date(now - input.duration * 1000), completedAt: new Date(now), campaignQuest: id },
@@ -172,7 +174,7 @@ export async function complete(userId: string, input: Evidence) {
     $unset: { attempt: 1, issued: 1, restUntil: 1 },
     $inc: { __v: 1, xp, done: Number(finished) },
     ...(finished ? { $push: { targets: p.target } } : {}),
-    ...(rewards.length ? { $addToSet: { unlocked: { $each: rewards } } } : {}),
+    ...(rewards.length ? { $addToSet: { unlocked: { $each: rewards }, claimed: id / 25 } } : {}),
   }, { returnDocument: 'after' });
   if (!updated) throw new AppError('Session already processed. Refresh your journey.', 409);
   return record(updated);

@@ -1,0 +1,33 @@
+.feed-choice {
+  transition: background-color 160ms, color 160ms, border-color 160ms;
+}
+.feed-choice:hover, .feed-choice[aria-pressed="true"] {
+  background: rgb(200 255 0 / 9%);
+  color: var(--color-lime);
+  border-color: currentColor;
+}
+.feed-burst { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .feed-burst {
+    display: block;
+    position: absolute;
+    left: 50%;
+    top: 0;
+    pointer-events: none;
+    font-size: 2rem;
+    animation: feed-cheer 850ms ease-out forwards;
+  }
+  .feed-burst::before, .feed-burst::after {
+    position: absolute;
+    color: var(--color-lime);
+    content: '✦';
+    left: -1.2em;
+    top: -.45em;
+  }
+  .feed-burst::after { left: 1.7em; top: .5em; color: #ffc954; }
+  @keyframes feed-cheer {
+    from { transform: translate(-50%, 0) scale(.5); opacity: 0; }
+    30% { transform: translate(-50%, -38px) scale(1.2); opacity: 1; }
+    to { transform: translate(-50%, -110px) rotate(12deg); opacity: 0; }
+  }
+}

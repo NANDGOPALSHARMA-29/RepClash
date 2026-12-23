@@ -141,6 +141,8 @@ test('authenticated journey, isolation, replay and chapter boundaries', {skip: !
       const state=await api('progress');
       assert.equal(state.level,Math.min(50,id/5+1));
       if(id===25) {
+        assert.equal(state.portrait,1);
+        assert.deepEqual(state.claimed,[1]);
         assert.equal(state.world,2);
         await api('claim',{reward:1});
         assert.deepEqual((await api('claim',{reward:1})).claimed,[1]);
@@ -172,7 +174,19 @@ test('authenticated journey, isolation, replay and chapter boundaries', {skip: !
     assert.equal(champion.restUntil,null);
     assert.equal(champion.xp,5750);
     assert.equal(champion.unlocked.length,11);
+    assert.equal(champion.portrait,10);
+    assert.deepEqual(champion.claimed,Array.from({length:10},(_,i)=>i+1));
+    const { seedCampaign: reseed } = require('./dist/services/seedCampaign');
+    await Journey.updateOne({userId:a.id},{$unset:{portrait:1},$set:{claimed:[]}});
+    await api('claim',{reward:0},b);
+    await reseed();
+    assert.equal((await api('progress')).portrait,10);
+    assert.equal((await api('progress',null,b)).portrait,0);
+    assert.ok(!(await api('progress')).claimed.includes(11));
     assert.equal(await WorkoutSession.countDocuments({userId:b.id}),251);
+    const cleared = await WorkoutSession.find({userId:b.id, clearedLevel:{$gt:0}})
+      .sort({campaignQuest:1}).select('clearedLevel').lean();
+    assert.deepEqual(cleared.map(w => w.clearedLevel), Array.from({length:50}, (_,i) => i+1));
     assert.equal((await api('progress')).xp,845);
     await api('start',{id:250},b,409);
   } finally {

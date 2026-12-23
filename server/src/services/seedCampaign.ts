@@ -31,6 +31,19 @@ export async function seedCampaign() {
   await CampaignChapter.bulkWrite(upserts(chapters));
   await CampaignLevel.bulkWrite(upserts(levels));
   await CampaignChallenge.bulkWrite(upserts(challenges));
+  // Existing players may have unlocked portraits before automatic claiming.
+  // Zero means the player explicitly chose their initial. Reward 11 is a title.
+  const portraits = { $setIntersection: ['$unlocked', chapters.map(c => c._id)] };
+  await Journey.collection.updateMany(
+    { 'unlocked.0': { $exists: true }, $or: [
+      { portrait: null },
+      { $expr: { $not: [{ $setIsSubset: [portraits, { $ifNull: ['$claimed', []] }] }] } },
+    ] },
+    [{ $set: {
+      portrait: { $ifNull: ['$portrait', { $max: portraits }] },
+      claimed: { $setUnion: [{ $ifNull: ['$claimed', []] }, portraits] },
+    } }],
+  );
   return { chapters: chapters.length, levels: levels.length, challenges: challenges.length };
 }
 

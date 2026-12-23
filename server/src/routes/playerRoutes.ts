@@ -6,6 +6,7 @@ import { Follow } from '../models/Follow';
 import { AchievementUnlock } from '../models/Achievement';
 import { catalog } from '../services/achievements';
 import { publicStats } from '../services/workoutStats';
+import { portraitsFor } from '../services/portraits';
 import { AppError } from '../utils/AppError';
 
 export const playerRouter = Router();
@@ -54,8 +55,9 @@ playerRouter.get('/', async (req, res) => {
     .limit(limit + 1)
     .select('name publicId')
     .lean();
+  const portraits = await portraitsFor(rows.map(row => row._id));
   res.json({
-    players: rows.slice(0, limit).map(summary),
+    players: rows.slice(0, limit).map(row => ({ ...summary(row), portrait: portraits.get(String(row._id)) })),
     next: rows.length > limit ? rows[limit - 1]!.publicId : null,
   });
 });
@@ -72,11 +74,12 @@ async function connections(id: Types.ObjectId, viewer: string) {
 playerRouter.get('/:id', async (req, res) => {
   const player = await findPlayer(req.params.id);
   const id = player._id;
-  const [social, items, keys, stats] = await Promise.all([
+  const [social, items, keys, stats, portraits] = await Promise.all([
     connections(id, req.user!.id),
     catalog(),
     AchievementUnlock.distinct('key', { userId: id }),
     publicStats(id),
+    portraitsFor([id]),
   ]);
   const earned = new Set(keys);
   const badges = items
@@ -93,6 +96,7 @@ playerRouter.get('/:id', async (req, res) => {
   const equipped = (key?: string | null) => (badges.some((b) => b.key === key) ? key : null);
   res.json({
     ...summary(player),
+    portrait: portraits.get(String(id)),
     ...social,
     stats,
     badges,
@@ -134,6 +138,7 @@ playerRouter.get('/:id/:list', async (req, res) => {
   const users = await User.find({ _id: { $in: ids } })
     .select('name publicId')
     .lean();
-  const byId = new Map(users.map((u) => [u._id.toString(), summary(u)]));
+  const portraits = await portraitsFor(ids);
+  const byId = new Map(users.map((u) => [u._id.toString(), { ...summary(u), portrait: portraits.get(String(u._id)) }]));
   res.json({ players: ids.map((key) => byId.get(key.toString())).filter(Boolean), next });
 });

@@ -10,6 +10,7 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { authRouter } from './routes/authRoutes';
 import { workoutRouter } from './routes/workoutRoutes';
 import { playerRouter } from './routes/playerRoutes';
+import { activityRouter } from './routes/activityRoutes';
 
 export function createApp() {
   const app = express();
@@ -55,6 +56,7 @@ export function createApp() {
   app.use('/api/campaign', campaignRouter);
   app.use('/api/workouts', workoutRouter);
   app.use('/api/players', playerRouter);
+  app.use('/api/activity', activityRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

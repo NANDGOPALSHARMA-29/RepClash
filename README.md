@@ -8,6 +8,9 @@ All pose detection runs locally on the device. Video frames are never uploaded.
 
 ## Features
 
+- **Activity feed** — Open Home → Activity feed for your own milestones and those of players you follow. Followers can see badge unlocks, personal records, campaign milestones and comments. Each player can leave one changeable reaction and separate kudos. Comment authors and the player featured in the post can remove comments.
+- The feed uses MongoDB 5.0+ window functions to compute records from saved workouts. Campaign milestones appear for level clears recorded after this update. Existing sessions lack a reliable completion marker.
+
 - **Authentication:** Register, login, logout, and persistent sessions via HTTP-only JWT cookies.
 - **Side-View Push-Up Counter:** MediaPipe Pose Landmarker (`~90°` side view), EMA-smoothed elbow & body alignment angles, strict `WAITING_FOR_UP → UP → DOWN → REP_COMPLETED → UP` state machine, and zero-scroll mobile workout UI.
 - **Workout Session Flow:** Live timer, Start / Pause / Resume / End / Reset controls, and session summary with total reps, duration, and average RPM.

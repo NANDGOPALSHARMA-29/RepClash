@@ -48,6 +48,9 @@ export function ProfilePage() {
               {user ? user.name : 'Athlete'}
             </h2>
             <p className="text-sm text-ink-muted truncate">{user ? user.email : 'Not signed in'}</p>
+            <Link className="mt-2 inline-block text-sm font-semibold text-lime" to="/campaign" state={{ rewards: true }}>
+              {data.stats.portrait ? 'Change avatar' : 'Campaign avatars'} →
+            </Link>
           </div>
         </div>
       </Card>

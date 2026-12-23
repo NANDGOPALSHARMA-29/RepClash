@@ -57,10 +57,11 @@ test(
       server = createApp().listen(0, '127.0.0.1');
       await require('node:events').once(server, 'listening');
       const root = 'http://127.0.0.1:' + server.address().port + '/api/players/';
-      async function call(url, method = 'GET', viewer = a, status = 200) {
+      async function call(url, method = 'GET', viewer = a, status = 200, dataBody) {
         const res = await fetch(root + url, {
           method,
-          headers: viewer ? { cookie: AUTH_COOKIE_NAME + '=' + signAuthToken(viewer.id) } : {},
+          headers: viewer ? { cookie: AUTH_COOKIE_NAME + '=' + signAuthToken(viewer.id), 'Content-Type': 'application/json' } : {},
+          body: JSON.stringify(dataBody),
         });
         const data = await res.json();
         assert.equal(res.status, status, JSON.stringify(data));
@@ -111,7 +112,51 @@ test(
       assert.deepEqual((await call(a.publicId + '/following')).players, [
         { name: b.name, id: b.publicId },
       ]);
+      const feed = '../activity';
+      const { Journey } = require('./dist/models/Campaign');
+      await Journey.create({ userId: b._id, baseline: 8, done: 100, portrait: 4, unlocked: [1,2,3,4] });
+      assert.equal((await call(b.publicId)).portrait, '/boss-5.svg');
+      assert.equal((await call(a.publicId + '/following')).players[0].portrait, '/boss-5.svg');
+      await call(feed, 'GET', null, 401);
+      assert.deepEqual((await call(feed, 'GET', others[0])).items, []);
+      const initial = await call(feed);
+      assert.equal(initial.items[0].player.portrait, '/boss-5.svg');
+      assert.deepEqual(initial.items.map(p => p.kind), ['badge', 'best']);
+      assert.ok(!JSON.stringify(initial).includes(b.id));
+      const post = feed + '/' + initial.items[0].id;
+      await call(post, 'PUT', others[0], 404, { reaction: 'strong' });
+      await call(post, 'PUT', a, 400, { reaction: 'fake' });
+      for (const reaction of ['fire', 'fire', 'strong', 'respect', 'champion']) {
+        const stats = await call(post, 'PUT', a, 200, { reaction });
+        assert.deepEqual(stats.counts, { [reaction]: 1 });
+      }
+      await call(post, 'PUT', a, 200, { kudos: true });
+      const updated = await call(post, 'PUT', a, 200, { reaction: null });
+      assert.equal(updated.kudos, 1);
+      assert.deepEqual(updated.counts, {});
+      const thread = post + '/comments';
+      await call(thread, 'POST', a, 400, { text: '   ' });
+      await call(thread, 'POST', a, 201, { text: ' Nice! ' });
+      assert.equal((await call(feed, 'GET', b)).items[0].stats.comments, 1);
+      const comment = (await call(thread, 'GET', b)).items[0];
+      assert.equal(comment.text, 'Nice!');
+      assert.equal(comment.player.id, a.publicId);
+      await call(thread + '/' + comment.id, 'DELETE', others[0], 404);
+      await call(thread + '/' + comment.id, 'DELETE', b);
+      await WorkoutSession.insertMany(Array.from({ length: 14 }, (_, i) => ({
+        userId: b._id, clientSessionId: 'record-' + i, reps: 41 + i, duration: 60,
+        startedAt: new Date(midnight), completedAt: new Date(+midnight + 60000 + i),
+        clearedLevel: [5, 14][i],
+      })));
+      const start = await call(feed);
+      const end = await call(feed + '?cursor=' + start.next);
+      const all = [...start.items, ...end.items];
+      assert.equal(new Set(all.map(x => x.id)).size, 16);
+      assert.ok(all.some(x => x.kind === 'boss'));
+      assert.ok(all.some(x => x.title === 'Reached Level 15'));
       await call(b.publicId + '/follow', 'DELETE');
+      await call(thread, 'GET', a, 404);
+      assert.deepEqual((await call(feed)).items, []);
       assert.equal((await call(b.publicId + '/follow', 'DELETE')).followers, 0);
       await Follow.insertMany(others.map((o) => ({ following: b._id, follower: o._id })));
       const followers = await call(b.publicId + '/followers');

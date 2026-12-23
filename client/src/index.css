@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/dm-sans';
 
 @theme {
   --color-canvas: #090b0a;
@@ -22,8 +23,8 @@
   --color-status-danger: #f87171;
 
   --font-sans:
-    'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-display: Sport, 'Inter', system-ui, sans-serif;
+    'DM Sans Variable', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: Sport, var(--font-sans);
 }
 
 @layer base {
@@ -136,9 +137,46 @@ button:not(:disabled) {
 .action:enabled:active, a.action:active {
   transform: scale(0.98);
 }
-@media (max-width: 600px) {
-  input:not([type='date']) {
-    font-size: 16px;
+/* Change the type scale independently of spacing, touch targets and live reps. */
+@media (width < 40rem) {
+  :root {
+    --text-sm: 0.8125rem;
+    --text-base: 0.875rem;
+    --text-lg: 1rem;
+    --text-xl: 1.125rem;
+    --text-2xl: 1.25rem;
+    --text-3xl: 1.375rem;
+    --text-4xl: 1.625rem;
+    --text-5xl: 2rem;
+  }
+  body, dialog {
+    font-size: var(--text-base);
+    line-height: 1.45;
+  }
+  :is(h1, h2):is(.sport, .font-display) {
+    line-height: 1.15;
+  }
+  h1:is(.sport, .font-display) {
+    font-family: var(--font-sans);
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    text-transform: none;
+  }
+  .action {
+    font-size: 0.875rem;
+    padding-inline: 1rem;
+    gap: 0.5rem;
+  }
+  .action.small {
+    font-size: 0.8125rem;
+    min-height: 44px;
+  }
+  input, select, textarea {
+    font-size: 1rem;
+  }
+  [class~="text-[10px]"], [class~="text-[9px]"] {
+    font-size: 0.6875rem;
   }
 }
 @keyframes enter {
@@ -174,7 +212,7 @@ dialog[open] {
   }
 }
 @media (max-width: 370px) {
-  header .sport {
+  header .sport:not(h1) {
     font-size: 1.25rem;
   }
 }

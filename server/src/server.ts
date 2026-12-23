@@ -6,11 +6,12 @@ import { createApp } from './app';
 import { connectDB, disconnectDB } from './config/db';
 import { env } from './config/env';
 import { Follow } from './models/Follow';
+import { Applause, Comment } from './models/Activity';
 import { initializeProfiles } from './models/User';
 
 async function start() {
   await connectDB();
-  await Follow.createIndexes();
+  await Promise.all([Follow.createIndexes(), Applause.createIndexes(), Comment.createIndexes()]);
   await initializeProfiles();
   await seedCampaign();
   await initializeAchievements();

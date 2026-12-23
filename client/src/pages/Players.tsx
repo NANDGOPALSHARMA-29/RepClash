@@ -25,7 +25,9 @@ import {
 } from '../components/workout/Collection';
 import type { Equipment } from '../lib/achievements';
 
-type Person = { id: string; name: string };
+import { AvatarFace } from '../components/ui/AvatarFace';
+
+type Person = { id: string; name: string; portrait?: string };
 type Social = { followers: number; following: number; isFollowing: boolean };
 type PlayerStats = {
   lifetimeReps: number;
@@ -158,6 +160,7 @@ export function PlayerProfile({ id, own = false }: { id: string; own?: boolean }
       </p>
     );
   const look = {
+    portrait: player.portrait,
     badges: player.badges.map((b) => ({ ...b, owned: true })),
     achievements: { equipment: player.equipment },
   };
@@ -322,7 +325,7 @@ function PlayerList({ path, q }: { path: string; q: string }) {
           className="flex items-center gap-3 py-3 hover:text-lime"
         >
           <span className="grid place-items-center shrink-0 rounded-full size-10 uppercase font-bold text-lime bg-lime-dim">
-            {p.name.slice(0, 1)}
+            <AvatarFace portrait={p.portrait} name={p.name} />
           </span>
           <b className="truncate">
             {p.name}

@@ -246,15 +246,15 @@ function MapView({ map }: { map: JourneyMap }) {
   const [p, update] = useState(map.progress);
   const [world, focus] = useState(p.world);
   const [selected, open] = useState<Level>();
-  const [rewards, showRewards] = useState(false);
+  const location = useLocation();
+  const [rewards, showRewards] = useState(location.state?.rewards === true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const location = useLocation();
   const navigate = useNavigate();
   const [outcome, reveal] = useState<Outcome | undefined>(location.state?.outcome);
   const chapters = map.chapters;
   useEffect(() => {
-    if (location.state?.outcome) navigate('/campaign', { replace: true, state: null });
+    if (location.state?.outcome || location.state?.rewards) navigate('/campaign', { replace: true, state: null });
   }, [location.state, navigate]);
   useEffect(() => {
     if (p.world > 1) document.getElementById('world-' + p.world)?.scrollIntoView({ behavior: 'instant' });
@@ -320,16 +320,16 @@ function MapView({ map }: { map: JourneyMap }) {
             !outcome.finished ? outcome.credit + ' reps banked' : outcome.done === 250 ? 'Campaign complete' :
             victory ? 'World ' + pad(outcome.done/25) + ' cleared' :
             outcome.done % 5 === 0 ? 'Level cleared' : 'Challenge complete'}</h2>
-          {victory && <p>{chapters[outcome.done/25-1].boss} defeated. Your portrait is ready.</p>}
+          {victory && <p>{chapters[outcome.done/25-1].boss} defeated. New profile avatar unlocked and equipped!</p>}
           {p.restUntil && p.done < 250 && <Rest until={p.restUntil}/>}
         </div>
         <button className="action" onClick={() => { reveal(undefined); if (victory) showRewards(true); }}>
-          {victory ? 'Claim rewards' : 'Back to journey'}
+          {victory ? 'View rewards' : 'Back to journey'}
         </button>
       </Sheet>}
       {rewards && <Sheet title="Rewards" close={() => showRewards(false)}>
         <h2 className="sport text-4xl">Rewards · {p.xp} XP</h2>
-        <p className="text-sm text-ink-secondary">Clear each world to unlock its boss portrait for Home. Campaign XP stays separate from leagues.</p>
+        <p className="text-sm text-ink-secondary">Each chapter boss becomes your profile avatar when you defeat them. Switch avatars here or remove one to show your initial.</p>
         {p.unlocked.map(id => <div className="flex items-center gap-2 text-sm" key={id}>
           {id === 11 ? <Crown/> : <img src={chapters[id-1].image} alt="" width="48"/>}
           <b className="grow">{id === 11 ? 'Ultimate Champion' : chapters[id-1].reward}</b>

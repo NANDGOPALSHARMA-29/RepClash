@@ -2,7 +2,7 @@ import { INDIA_ZONE } from '../lib/indiaTime';
 import { PlayerAvatar, PlayerTitle } from '../components/workout/Collection';
 import { PlayerPanel, MissionList } from '../components/workout/Player';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Camera } from 'lucide-react';
+import { ArrowRight, Camera, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useWorkouts } from '../hooks/useWorkouts';
 import { Metrics, EmptyWorkouts, LoadStatus } from '../components/workout/Progress';
@@ -25,11 +25,6 @@ export function DashboardPage() {
           <PlayerTitle stats={stats} />{' '}
           <h1 className="sport text-4xl sm:text-5xl">Ready to crush your goals?</h1>
         </div>
-        {stats.portrait && (
-          <Link to="/campaign" aria-label="Campaign portrait" className="shrink-0">
-            <img src={stats.portrait} className="size-14 rounded-full border-2 border-lime" alt="" />
-          </Link>
-        )}
         <Link to="/profile" aria-label="Profile" className="shrink-0">
           <PlayerAvatar showBadge={false} stats={stats} name={user?.name} />
         </Link>
@@ -53,6 +48,14 @@ export function DashboardPage() {
           </Link>
         </div>
       </Card>
+      <Link to="/activity" className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-lime">
+        <span className="rounded-xl bg-lime/10 p-3 text-lime"><Users size={21} /></span>
+        <span className="flex-1">
+          <strong className="block">Activity feed</strong>
+          <span className="text-sm text-ink-secondary">Celebrate records, badges and boss wins</span>
+        </span>
+        <ArrowRight className="text-lime" size={19} />
+      </Link>
       <LoadStatus data={data} />
       {!loading && (!error || sessions.length > 0) && (
         <>

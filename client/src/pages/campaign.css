@@ -95,6 +95,11 @@
   0%,100% { box-shadow:0 6px #739629,0 0 0 6px #c6ff3d26,0 0 25px #b8ff4270 }
   50% { box-shadow:0 6px #739629,0 0 0 10px #c6ff3d11,0 0 38px #b8ff4299 }
 }
+@media(max-width:639px) {
+  .journey-world h2 { font-size:1.375rem }
+  .journey-kicker { font-size:.6875rem; letter-spacing:.09em }
+  .trial { font-size:.8125rem }
+}
 @media(max-width:520px) {
   .waypoint { width:62px; height:62px }
   .waypoint.boss { width:74px; height:74px }
@@ -103,12 +108,12 @@
   .journey-nav { gap:6px; font-size:11px }
   .journey-world header { gap:10px }
   .journey-world header > svg { width:25px }
-  .way-label .journey-kicker { font-size:9px; letter-spacing:.06em }
+  .way-label .journey-kicker { font-size:11px; letter-spacing:.04em }
   .journey-scene svg:not(:first-child) { opacity:.12 }
 }
 @media(max-width:360px) {
   .way-label { width:26vw; font-size:12px; overflow-wrap:anywhere }
-  .journey-nav { font-size:10px }
+  .journey-nav { font-size:11px }
   .journey-nav button:nth-child(2) { padding:7px }
 }
 @media(prefers-reduced-motion:reduce) {

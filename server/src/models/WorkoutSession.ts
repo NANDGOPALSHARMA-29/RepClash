@@ -5,6 +5,7 @@ export interface WorkoutSessionDocument extends Document<Types.ObjectId> {
   userId: Types.ObjectId;
   clientSessionId: string;
   campaignQuest?: number;
+  clearedLevel?: number;
   cameraCounted?: boolean;
 
   leagueWin?: boolean;
@@ -31,6 +32,7 @@ const workoutSessionSchema = new Schema<WorkoutSessionDocument>(
       maxlength: 128,
     },
     campaignQuest: Number,
+    clearedLevel: Number,
     cameraCounted: Boolean,
 
     leagueWin: Boolean,
@@ -63,6 +65,7 @@ const workoutSessionSchema = new Schema<WorkoutSessionDocument>(
 );
 
 workoutSessionSchema.index({ userId: 1, completedAt: -1 });
+workoutSessionSchema.index({ userId: 1, completedAt: 1, _id: 1 });
 workoutSessionSchema.index({ userId: 1, reps: -1, duration: 1 });
 workoutSessionSchema.index({ cameraCounted: 1, completedAt: 1 });
 // Prevent duplicate uploads of the same client-generated session per user.

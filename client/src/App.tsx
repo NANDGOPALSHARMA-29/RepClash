@@ -17,6 +17,7 @@ const ProfilePage = lazy(async () => ({ default: (await import('./pages/ProfileP
 const LeaderboardPage = lazy(async () => ({
   default: (await import('./pages/LeaderboardPage')).LeaderboardPage,
 }));
+const ActivityPage = lazy(() => import('./pages/ActivityPage'));
 const PlayersPage = lazy(async () => ({ default: (await import('./pages/Players')).PlayersPage }));
 const PublicProfile = lazy(async () => ({ default: (await import('./pages/Players')).PublicProfile }));
 const CampaignPage = lazy(async () => ({
@@ -58,6 +59,7 @@ function App() {
               <Route path="/workout/summary" element={<WorkoutSummaryPage />} />
               <Route path="/history" element={<HistoryPage />} />
               <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/activity" element={<ActivityPage />} />
               <Route path="/players" element={<PlayersPage />} />
               <Route path="/players/:id" element={<PublicProfile />} />
               <Route path="/players/:id/:list" element={<PlayersPage />} />
