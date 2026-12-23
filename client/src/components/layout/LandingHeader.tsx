@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Menu, X, ArrowRight } from 'lucide-react';
-import { BrandMark } from '../ui/BrandMark';
+import { Logo } from '../ui/Logo';
 
 const sections = [
   ['home', 'Home'],
@@ -73,7 +73,7 @@ export function LandingHeader({ signedIn, start }: { signedIn: boolean; start: s
     >
       <div className="wrap">
         <a className="brand-link" href="#home" onClick={() => setOpen(false)}>
-          <BrandMark animated />
+          <Logo animated />
         </a>
         <nav aria-label="Main">
           <LandingLinks current={current} />

@@ -1,0 +1,27 @@
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  gap: 8px;
+  color: #f4f6f1;
+  font-family: 'Saira Variable', sans-serif;
+  font-stretch: 75%;
+  font-style: italic;
+  font-weight: 800;
+  font-size: 24px;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: none;
+  user-select: none;
+}
+
+.brand-logo > img {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.brand-logo > span > span {
+  color: #c6ff3d;
+}

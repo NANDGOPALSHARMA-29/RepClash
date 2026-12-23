@@ -4,7 +4,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Cloud, CloudOff } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useOfflineSync } from '../../hooks/useOfflineSync';
-import { BrandMark } from '../ui/BrandMark';
+import { Logo } from '../ui/Logo';
 import { ARENA, PRIMARY_NAV_ITEMS } from './navConfig';
 
 // Keep navigation available if a stale installation cannot fetch a page chunk.
@@ -62,7 +62,7 @@ export function AppLayout() {
     >
       <header className="lg:hidden flex justify-between items-center h-16 px-4 border-b border-line">
         <Link to="/">
-          <BrandMark />
+          <Logo />
         </Link>
         {!online || pendingCount || pathname.startsWith('/workout') ? (
           connection
@@ -74,7 +74,7 @@ export function AppLayout() {
       </header>
       <aside className="fixed bottom-0 inset-x-0 lg:right-auto lg:top-0 lg:w-60 z-30 border-t lg:border-t-0 lg:border-r border-line bg-surface pb-safe lg:p-5 lg:flex lg:flex-col">
         <Link className="hidden lg:block py-3 mb-10" to="/">
-          <BrandMark />
+          <Logo />
         </Link>
         <nav className="grid grid-cols-5 py-1 lg:grid-cols-1 lg:gap-2" aria-label="Main">
           {PRIMARY_NAV_ITEMS.map(({ label, to, icon: Item, accent }) => (

@@ -19,7 +19,8 @@ import './landing.css';
 import { LandingHeader, LandingLinks } from '../components/layout/LandingHeader';
 import { WorkoutPreview } from '../components/workout/WorkoutPreview';
 import { DashboardPreview } from '../components/workout/DashboardPreview';
-import { BrandMark } from '../components/ui/BrandMark';
+import { BRAND_NAME } from '../lib/brand';
+import { Logo } from '../components/ui/Logo';
 import heroPhoto from '../assets/hero-pushup.webp';
 import { useAuth } from '../context/AuthContext';
 
@@ -305,14 +306,14 @@ export function LandingPage() {
       <footer className="wrap">
         <div>
           <a className="brand-link" href="#home">
-            <BrandMark animated />
+            <Logo animated />
           </a>
           <p>Count. Compete. Conquer.</p>
         </div>
         <nav aria-label="Footer">
           <LandingLinks />
         </nav>
-        <small>© {today.slice(0, 4)} REP-CLASH</small>
+        <small>© {today.slice(0, 4)} {BRAND_NAME}</small>
       </footer>
     </div>
   );

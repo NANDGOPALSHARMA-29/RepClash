@@ -95,8 +95,7 @@
 .landing .action:hover {
   box-shadow: 0 8px 28px #baff3926;
 }
-.landing a svg,
-.brand-link > span > span:first-child {
+.landing a svg {
   transition: transform 0.28s;
 }
 .landing a:hover .lucide-arrow-right {
@@ -104,9 +103,6 @@
 }
 .landing a:hover .lucide-chevron-down {
   transform: translateY(3px);
-}
-.brand-link:hover > span > span:first-child {
-  transform: rotate(-7deg) scale(1.07);
 }
 .nav-actions button,
 #mobile-links {
@@ -842,9 +838,6 @@
   .site-nav .small svg {
     display: none;
   }
-  .site-nav .sport {
-    font-size: 22px;
-  }
   .site-nav .wrap,
   .nav-actions {
     gap: 3px;
@@ -866,12 +859,6 @@
     width: 100%;
   }
 }
-@media (max-width: 370px) {
-  .site-nav .sport {
-    font-size: 19px;
-  }
-}
-
 .landing .preview {
   overflow: hidden;
   border-radius: 16px;
